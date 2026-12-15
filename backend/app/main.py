@@ -67,8 +67,5 @@ def get_config() -> dict:
             "rendahMax": cfg.ambang_gurem_pangan.rendah_max,
             "sedangMax": cfg.ambang_gurem_pangan.sedang_max,
         },
-        "basemap": {
-            "url": cfg.basemap.url,
-            "attribution": cfg.basemap.attribution,
-        },
+        "batasAtribusi": cfg.batas_atribusi,
     }

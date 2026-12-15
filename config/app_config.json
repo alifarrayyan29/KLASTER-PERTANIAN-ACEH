@@ -5,8 +5,5 @@
     "rendahMax": 50.0,
     "sedangMax": 77.2
   },
-  "basemap": {
-    "url": "https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png",
-    "attribution": "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> &copy; <a href=\"https://carto.com/attributions\">CARTO</a>"
-  }
+  "batasAtribusi": "Batas wilayah: BIG, edisi Juni 2026 (disederhanakan)"
 }

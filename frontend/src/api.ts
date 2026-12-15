@@ -66,6 +66,15 @@ export interface ProfilKlaster {
   komposisi_usaha_persen: Record<string, number>;
 }
 
+export interface BatasFeatureCollection {
+  type: "FeatureCollection";
+  features: Array<{
+    type: "Feature";
+    geometry: unknown;
+    properties: Record<string, unknown>;
+  }>;
+}
+
 export interface Metode {
   tahun: number;
   algoritma: string;
@@ -115,6 +124,11 @@ export function getRingkasan(filters: FilterState): Promise<Ringkasan> {
 
 export function getMetode(): Promise<Metode> {
   return fetchJson<Metode>("/api/metode");
+}
+
+/** Semua batas kecamatan tanpa filter — untuk lapisan latar peta (dipanggil sekali). */
+export function getBatas(): Promise<BatasFeatureCollection> {
+  return fetchJson<BatasFeatureCollection>("/api/batas");
 }
 
 export function getKecamatan(filters: FilterState): Promise<TitikKecamatan[]> {

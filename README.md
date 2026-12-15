@@ -10,8 +10,9 @@ koma untuk desimal). Spesifikasi: `docs/SPEC_DATA.md` dan
 ## Konfigurasi
 
 Judul aplikasi, ambang kategori gurem (Rendah ≤ 50,0; Sedang > 50,0–77,2;
-Tinggi > 77,2), URL/atribusi basemap, dan nama penyusun berada di satu berkas:
-`config/app_config.json`.
+Tinggi > 77,2), teks atribusi batas wilayah, dan nama penyusun berada di
+satu berkas: `config/app_config.json`. Peta tidak memakai tile eksternal;
+latarnya adalah batas kecamatan dari API sendiri.
 
 ## Menjalankan (Tahap 0: kerangka)
 

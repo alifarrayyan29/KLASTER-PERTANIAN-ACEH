@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import * as api from "./api";
 import App from "./App";
 
 vi.mock("./api", () => ({
@@ -12,8 +13,26 @@ vi.mock("./api", () => ({
     kategori_gurem: ["Rendah", "Sedang", "Tinggi"],
     kecamatan: [{ kode: "1101010", nama: "Teupah Selatan", kabupaten: "Simeulue" }],
   })),
+  getBatas: vi.fn(async () => ({
+    type: "FeatureCollection",
+    features: [
+      {
+        type: "Feature",
+        geometry: { type: "Polygon", coordinates: [[[95, 5], [96, 5], [96, 6], [95, 6], [95, 5]]] },
+        properties: { kode: "1101010", klaster: 0 },
+      },
+    ],
+  })),
   getKecamatan: vi.fn(async () => []),
-  getProfilKlaster: vi.fn(async () => []),
+  getProfilKlaster: vi.fn(async () => [
+    {
+      nomor_cluster: 0,
+      nama_cluster: "Lumbung Pangan",
+      deskripsi: "sentra tanaman pangan",
+      jumlah_kecamatan: 89,
+      komposisi_usaha_persen: {},
+    },
+  ]),
   getRingkasan: vi.fn(async () => ({
     jumlah_kecamatan: 1,
     jumlah_kabupaten: 1,
@@ -50,6 +69,31 @@ describe("App (kerangka Tahap 4)", () => {
         screen.getByText("290 kecamatan, 4 karakter pertanian, 10 indikator"),
       ).toBeInTheDocument(),
     );
+  });
+
+  it("meminta /api/batas hanya sekali walau filter berubah", async () => {
+    render(<App />);
+    await waitFor(() => expect(api.getBatas).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole("button", { name: /Lumbung Pangan/ }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: /Lumbung Pangan/ }),
+      ).toHaveAttribute("aria-pressed", "true"),
+    );
+    expect(api.getBatas).toHaveBeenCalledTimes(1);
+  });
+
+  it("tetap menampilkan peta bila /api/batas galat (console.info saja)", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.mocked(api.getBatas).mockRejectedValueOnce(new Error("jaringan putus"));
+    render(<App />);
+    await waitFor(() =>
+      expect(
+        screen.getByText("Peta kecamatan: warna = klaster, ukuran = usaha"),
+      ).toBeInTheDocument(),
+    );
+    await waitFor(() => expect(info).toHaveBeenCalled());
+    info.mockRestore();
   });
 
   it("berpindah ke tab Jelajah dan Bukti lewat tombol Riset", async () => {

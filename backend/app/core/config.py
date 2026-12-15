@@ -1,7 +1,8 @@
 """Pembaca satu berkas konfigurasi pusat di ``config/app_config.json``.
 
-Judul aplikasi, ambang kategori gurem, dan URL basemap hanya didefinisikan
-di berkas itu (aturan 10 AGENTS.md); modul lain membaca lewat sini.
+Judul aplikasi, ambang kategori gurem, dan teks atribusi batas wilayah
+hanya didefinisikan di berkas itu (aturan 10 AGENTS.md); modul lain
+membaca lewat sini. Tidak ada URL tile eksternal yang dipakai aplikasi.
 """
 
 import json
@@ -20,17 +21,11 @@ class AmbangGuremPangan:
 
 
 @dataclass(frozen=True)
-class Basemap:
-    url: str
-    attribution: str
-
-
-@dataclass(frozen=True)
 class AppConfig:
     app_title: str
     nama_penyusun: str
     ambang_gurem_pangan: AmbangGuremPangan
-    basemap: Basemap
+    batas_atribusi: str
 
 
 def load_config(path: Path = CONFIG_PATH) -> AppConfig:
@@ -42,10 +37,7 @@ def load_config(path: Path = CONFIG_PATH) -> AppConfig:
             rendah_max=float(data["ambangGuremPangan"]["rendahMax"]),
             sedang_max=float(data["ambangGuremPangan"]["sedangMax"]),
         ),
-        basemap=Basemap(
-            url=data["basemap"]["url"],
-            attribution=data["basemap"]["attribution"],
-        ),
+        batas_atribusi=data["batasAtribusi"],
     )
 
 

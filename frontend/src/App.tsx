@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 
 import {
+  getBatas,
   getFilterOpsi,
   getKecamatan,
   getMetode,
   getProfilKlaster,
   getRingkasan,
+  type BatasFeatureCollection,
   type FilterOpsi,
   type FilterState,
   type Metode,
@@ -49,6 +51,8 @@ export default function App() {
   const [titikError, setTitikError] = useState<string | null>(null);
 
   const [profil, setProfil] = useState<ProfilKlaster[]>([]);
+  // Latar batas dimuat SEKALI tanpa filter lalu disimpan di memori.
+  const [batas, setBatas] = useState<BatasFeatureCollection | null>(null);
 
   useEffect(() => {
     let aktif = true;
@@ -119,6 +123,21 @@ export default function App() {
       aktif = false;
     };
   }, [filters]);
+
+  useEffect(() => {
+    let aktif = true;
+    getBatas()
+      .then((data) => {
+        if (aktif) setBatas(data);
+      })
+      .catch((error: unknown) => {
+        // Latar gagal dimuat bukan galat yang mengganggu: titik tetap tampil.
+        console.info("Latar batas kecamatan tidak dimuat; peta tetap tampil.", error);
+      });
+    return () => {
+      aktif = false;
+    };
+  }, []);
 
   useEffect(() => {
     let aktif = true;
@@ -219,6 +238,7 @@ export default function App() {
             />
             <MethodFlow data={metode} loading={metodeLoading} error={metodeError} />
             <MapCard
+              batas={batas}
               points={titik}
               profil={profil}
               selectedKlaster={filters.klaster}

@@ -2,13 +2,23 @@ import * as L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useRef } from "react";
 
-import type { ProfilKlaster, TitikKecamatan } from "../api";
+import type {
+  BatasFeatureCollection,
+  ProfilKlaster,
+  TitikKecamatan,
+} from "../api";
 import { config } from "../config";
+import {
+  KETEBALAN_GARIS_LATAR_BATAS,
+  WARNA_GARIS_LATAR_BATAS,
+  WARNA_ISI_LATAR_BATAS,
+} from "../constants";
 import { formatAngkaId } from "../lib/format";
 import { radiusTitik, warnaKlaster } from "../lib/map";
 import ClusterList from "./ClusterList";
 
 interface MapCardProps {
+  batas: BatasFeatureCollection | null;
   points: TitikKecamatan[];
   profil: ProfilKlaster[];
   selectedKlaster: string;
@@ -28,6 +38,7 @@ function escapeHtml(text: string): string {
 }
 
 export default function MapCard({
+  batas,
   points,
   profil,
   selectedKlaster,
@@ -39,6 +50,7 @@ export default function MapCard({
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<L.LayerGroup | null>(null);
+  const backgroundRef = useRef<L.GeoJSON | null>(null);
   const namaKlaster = profil
     .map((item) => item.nama_cluster)
     .join("|");
@@ -48,18 +60,44 @@ export default function MapCard({
     const map = L.map(mapContainerRef.current, {
       attributionControl: true,
     }).setView(PUSAT_ACEH, 7);
-    L.tileLayer(config.basemap.url, {
-      attribution: config.basemap.attribution,
-      maxZoom: 12,
-    }).addTo(map);
+    // Pane khusus latar batas, di bawah pane overlay titik (z-index 400).
+    map.createPane("latarBatas");
+    const paneLatar = map.getPane("latarBatas");
+    if (paneLatar) paneLatar.style.zIndex = "350";
+    L.control
+      .attribution({ prefix: false })
+      .addTo(map)
+      .addAttribution(config.batasAtribusi);
     markersRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
     return () => {
       map.remove();
       mapRef.current = null;
       markersRef.current = null;
+      backgroundRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !batas) return;
+    if (backgroundRef.current) {
+      map.removeLayer(backgroundRef.current);
+      backgroundRef.current = null;
+    }
+    const layer = L.geoJSON(batas as never, {
+      pane: "latarBatas",
+      interactive: false,
+      style: {
+        color: WARNA_GARIS_LATAR_BATAS,
+        weight: KETEBALAN_GARIS_LATAR_BATAS,
+        fillColor: WARNA_ISI_LATAR_BATAS,
+        fillOpacity: 1,
+      },
+    });
+    layer.addTo(map);
+    backgroundRef.current = layer;
+  }, [batas]);
 
   useEffect(() => {
     const map = mapRef.current;

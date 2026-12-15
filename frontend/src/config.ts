@@ -1,5 +1,6 @@
 // Satu berkas konfigurasi pusat di root repo: config/app_config.json.
-// Jangan definisikan ulang judul, ambang gurem, atau URL basemap di sini.
+// Jangan definisikan ulang judul, ambang gurem, atau teks atribusi di sini.
+// (Tidak ada URL tile eksternal; latar peta memakai batas wilayah sendiri.)
 import appConfig from "../../config/app_config.json";
 
 export interface AmbangGuremPangan {
@@ -11,7 +12,7 @@ export interface AppConfig {
   appTitle: string;
   namaPenyusun: string;
   ambangGuremPangan: AmbangGuremPangan;
-  basemap: { url: string; attribution: string };
+  batasAtribusi: string;
 }
 
 export const config: AppConfig = appConfig as AppConfig;
