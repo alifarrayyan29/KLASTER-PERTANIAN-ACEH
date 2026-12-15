@@ -23,12 +23,16 @@ import {
 } from "./api";
 import ClusterStackCard from "./components/ClusterStackCard";
 import DominantDonutCard from "./components/DominantDonutCard";
+import EvidenceNotes from "./components/EvidenceNotes";
+import KecamatanTable from "./components/KecamatanTable";
 import FilterBar from "./components/FilterBar";
 import Footer from "./components/Footer";
 import Header from "./components/Header";
 import KabupatenStackCard from "./components/KabupatenStackCard";
 import MapCard from "./components/MapCard";
 import MethodFlow from "./components/MethodFlow";
+import ModelMetricsCard from "./components/ModelMetricsCard";
+import ProfilClusterTable from "./components/ProfilClusterTable";
 import StatCards from "./components/StatCards";
 import TemuanBanner from "./components/TemuanBanner";
 import { config } from "./config";
@@ -447,13 +451,28 @@ export default function App() {
             />
           </main>
         ) : (
-          <main className="rounded-2xl bg-white p-6 shadow-sm">
-            <h2 className="text-xl font-bold">Jelajah dan Bukti</h2>
-            <p className="mt-2 text-hijauMenengah">
-              Halaman ini berisi tabel, kartu metrik model, profil klaster, dan
-              catatan metode — placeholder untuk sekarang, dikerjakan pada
-              Tahap 8.
-            </p>
+          <main className="space-y-4">
+            <h2 className="text-2xl font-extrabold text-hijauTua">
+              Jelajah dan Bukti
+            </h2>
+            <KecamatanTable
+              filters={filters}
+              profil={profil}
+              onResetFilters={handleReset}
+            />
+            <div className="grid items-start gap-4 xl:grid-cols-[1fr_1.5fr]">
+              <ModelMetricsCard
+                data={metode}
+                loading={metodeLoading}
+                error={metodeError}
+              />
+              <ProfilClusterTable
+                profil={profil}
+                loading={profilLoading}
+                error={profilError}
+              />
+            </div>
+            <EvidenceNotes />
           </main>
         )}
       </div>

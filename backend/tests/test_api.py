@@ -186,6 +186,48 @@ def test_temuan_aturan(client) -> None:
         assert body["rata_rata_global"] == pytest.approx(59.25, abs=0.01)
 
 
+def test_profil_rata_rata_gurem_per_klaster(client) -> None:
+    rows = _get(client, "/api/profil-klaster")
+    assert [row["rata_rata_persen_gurem_pangan"] for row in rows] == [
+        pytest.approx(63.8, abs=0.1),
+        pytest.approx(75.3, abs=0.1),
+        pytest.approx(42.4, abs=0.1),
+        pytest.approx(21.3, abs=0.1),
+    ]
+
+
+def test_tabel_total_paginasi_dan_konsistensi_ringkasan(client) -> None:
+    tabel = _get(client, "/api/kecamatan/tabel")
+    assert tabel["total"] == 290
+    assert tabel["jumlah_halaman"] == 15
+    assert tabel["per_halaman"] == 20
+    halaman_terakhir = _get(client, "/api/kecamatan/tabel", page=15)
+    assert len(halaman_terakhir["data"]) == 10
+
+    for params in [
+        {},
+        {"kabupaten": "Aceh Utara"},
+        {"klaster": 3},
+        {"kategori_gurem": "Tinggi"},
+        {"q": "sawang"},
+        {"kode": "1101051"},
+    ]:
+        ringkasan = _get(client, "/api/ringkasan", **params)
+        tabel = _get(client, "/api/kecamatan/tabel", **params)
+        assert tabel["total"] == ringkasan["jumlah_kecamatan"]
+
+
+def test_tabel_urut_nama_tie_breaker_kode(client) -> None:
+    naik = _get(client, "/api/kecamatan/tabel", q="sawang", urut="nama", arah="asc")
+    turun = _get(client, "/api/kecamatan/tabel", q="sawang", urut="nama", arah="desc")
+    assert naik["total"] == 2
+    assert {row["nama"] for row in naik["data"]} == {"Sawang"}
+    kode_naik = [row["kode"] for row in naik["data"]]
+    kode_turun = [row["kode"] for row in turun["data"]]
+    assert kode_naik == sorted(kode_naik)
+    assert kode_turun == kode_naik
+
+
 def test_metode(client) -> None:
     body = _get(client, "/api/metode")
     assert body["variansi_pca"] == pytest.approx(0.789)

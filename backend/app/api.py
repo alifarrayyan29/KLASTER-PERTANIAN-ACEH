@@ -177,6 +177,11 @@ def profil_klaster(
                 "deskripsi": ref["deskripsi"],
                 "jumlah_kecamatan": len(members),
                 "komposisi_usaha_persen": komposisi,
+                "rata_rata_persen_gurem_pangan": _round2(
+                    sum(r["persen_gurem_pangan"] for r in members) / len(members)
+                )
+                if members
+                else 0.0,
             }
         )
     return result
@@ -341,37 +346,22 @@ def kecamatan_tabel(
         ]
     urutan_kategori = {nama: i for i, nama in enumerate(KATEGORI_GUREM)}
 
-    def key_nama(r):
-        return (r["nama"].lower(), r["kode"])
-
-    def key_kabupaten(r):
-        return ((r["kabupaten"] or "").lower(), r["nama"].lower(), r["kode"])
-
-    def key_klaster(r):
-        return (r["klaster"] if r["klaster"] is not None else 999, key_nama(r))
-
-    def key_total(r):
-        return (r["total_usaha"], key_nama(r))
-
-    def key_persen(r):
-        return (r["persen_gurem_pangan"], key_nama(r))
-
-    def key_kategori(r):
-        return (
+    # Urutan stabil: urutkan dulu berdasarkan kode (tie-breaker menaik),
+    # lalu berdasarkan kolom utama; nilai yang sama mempertahankan
+    # urutan kode pada kedua arah.
+    rows.sort(key=lambda r: r["kode"])
+    key_funcs = {
+        "nama": lambda r: r["nama"].lower(),
+        "kabupaten": lambda r: (r["kabupaten"] or "").lower(),
+        "klaster": lambda r: r["klaster"] if r["klaster"] is not None else 999,
+        "total_usaha": lambda r: r["total_usaha"],
+        "persen_gurem_pangan": lambda r: r["persen_gurem_pangan"],
+        "kategori_gurem": lambda r: (
             urutan_kategori.get(r["kategori_gurem"], 999),
             r["persen_gurem_pangan"],
-            key_nama(r),
-        )
-
-    key_funcs = {
-        "nama": key_nama,
-        "kabupaten": key_kabupaten,
-        "klaster": key_klaster,
-        "total_usaha": key_total,
-        "persen_gurem_pangan": key_persen,
-        "kategori_gurem": key_kategori,
+        ),
     }
-    rows = sorted(rows, key=key_funcs[urut], reverse=(arah == "desc"))
+    rows.sort(key=key_funcs[urut], reverse=(arah == "desc"))
     total = len(rows)
     start = (page - 1) * per_halaman
     halaman = rows[start : start + per_halaman]

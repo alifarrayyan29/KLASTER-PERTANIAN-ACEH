@@ -24,6 +24,13 @@ vi.mock("./api", () => ({
     ],
   })),
   getKecamatan: vi.fn(async () => []),
+  getKecamatanTabel: vi.fn(async () => ({
+    data: [],
+    total: 0,
+    page: 1,
+    per_halaman: 20,
+    jumlah_halaman: 0,
+  })),
   getKomposisiKabupaten: vi.fn(async () => []),
   getSubsektorDominan: vi.fn(async () => []),
   getTemuan: vi.fn(async () => ({

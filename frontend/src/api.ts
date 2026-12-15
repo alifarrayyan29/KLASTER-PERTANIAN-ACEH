@@ -60,6 +60,31 @@ export interface ProfilKlaster {
   deskripsi: string;
   jumlah_kecamatan: number;
   komposisi_usaha_persen: Record<string, number>;
+  rata_rata_persen_gurem_pangan?: number;
+}
+
+export type UrutanTabel =
+  | "nama"
+  | "kabupaten"
+  | "klaster"
+  | "total_usaha"
+  | "persen_gurem_pangan"
+  | "kategori_gurem";
+
+export interface TabelKecamatanParams {
+  cari?: string;
+  urut?: UrutanTabel;
+  arah?: "asc" | "desc";
+  page?: number;
+  per_halaman?: number;
+}
+
+export interface TabelKecamatan {
+  data: TitikKecamatan[];
+  total: number;
+  page: number;
+  per_halaman: number;
+  jumlah_halaman: number;
 }
 
 export interface KomposisiKabupaten {
@@ -192,6 +217,32 @@ export function getKecamatan(
   signal?: AbortSignal,
 ): Promise<TitikKecamatan[]> {
   return fetchJson<TitikKecamatan[]>("/api/kecamatan", { filters, signal });
+}
+
+export function getKecamatanTabel(
+  filters: FilterState,
+  params: TabelKecamatanParams = {},
+  signal?: AbortSignal,
+): Promise<TabelKecamatan> {
+  const query = queryFilters(filters);
+  if (params.cari) query.set("cari", params.cari);
+  if (params.urut) query.set("urut", params.urut);
+  if (params.arah) query.set("arah", params.arah);
+  if (params.page !== undefined) query.set("page", String(params.page));
+  if (params.per_halaman !== undefined)
+    query.set("per_halaman", String(params.per_halaman));
+  const url = `${API_BASE_URL}/api/kecamatan/tabel?${query.toString()}`;
+  return fetch(url, { signal })
+    .then(async (response) => {
+      if (!response.ok)
+        throw new Error(`Permintaan /api/kecamatan/tabel gagal (${response.status}).`);
+      return (await response.json()) as TabelKecamatan;
+    })
+    .catch((error: unknown) => {
+      if (error instanceof DOMException && error.name === "AbortError") throw error;
+      if (error instanceof Error && error.message.startsWith("Permintaan")) throw error;
+      throw new Error("Gagal menghubungi server (/api/kecamatan/tabel).");
+    });
 }
 
 /** Profil klaster selalu tanpa filter klaster agar keempat baris tetap tampil. */
