@@ -36,8 +36,14 @@ def get_test_database_url() -> str:
     )
 
 
+_engines: dict[str, Engine] = {}
+
+
 def get_engine(url: str | None = None) -> Engine:
-    return create_engine(url or get_database_url(), pool_pre_ping=True)
+    resolved = url or get_database_url()
+    if resolved not in _engines:
+        _engines[resolved] = create_engine(resolved, pool_pre_ping=True)
+    return _engines[resolved]
 
 
 def get_session_factory(url: str | None = None) -> sessionmaker[Session]:

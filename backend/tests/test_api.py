@@ -160,19 +160,30 @@ def test_temuan_aturan(client) -> None:
     kosong = _get(client, "/api/temuan")
     assert kosong["teks"] == "Pilih satu klaster untuk melihat temuan utamanya."
 
-    sub = _get(client, "/api/temuan", klaster=2)
-    assert sub["rata_rata_global"] == pytest.approx(59.25, abs=0.01)
-    assert sub["rata_rata_klaster"] == pytest.approx(42.4, abs=0.1)
-    assert sub["teks"] == (
-        "Pilih Klaster 2: peta fokus ke perkebunan pesisir barat-selatan "
-        "dan kepulauan dan gurem pangan turun jadi 42,38%, jauh di bawah "
-        "rata-rata 59,25%."
-    )
-
-    atas = _get(client, "/api/temuan", klaster=1)
-    assert "naik jadi 75,32%, jauh di atas rata-rata 59,25%." in atas["teks"]
-    dekat = _get(client, "/api/temuan", klaster=0)
-    assert ", mendekati rata-rata 59,25%." in dekat["teks"]
+    expected_teks = {
+        0: (
+            "Pilih Klaster 0: peta fokus ke sentra tanaman pangan dan gurem "
+            "pangan naik jadi 63,8%, mendekati rata-rata 59,25%."
+        ),
+        1: (
+            "Pilih Klaster 1: peta fokus ke wilayah pangan, peternakan, dan "
+            "perikanan dan gurem pangan naik jadi 75,3%, jauh di atas "
+            "rata-rata 59,25%."
+        ),
+        2: (
+            "Pilih Klaster 2: peta fokus ke perkebunan pesisir barat-selatan "
+            "dan kepulauan dan gurem pangan turun jadi 42,4%, jauh di bawah "
+            "rata-rata 59,25%."
+        ),
+        3: (
+            "Pilih Klaster 3: peta fokus ke dataran tinggi dan gurem pangan "
+            "turun jadi 21,3%, jauh di bawah rata-rata 59,25%."
+        ),
+    }
+    for nomor, teks in expected_teks.items():
+        body = _get(client, "/api/temuan", klaster=nomor)
+        assert body["teks"] == teks
+        assert body["rata_rata_global"] == pytest.approx(59.25, abs=0.01)
 
 
 def test_metode(client) -> None:
@@ -211,11 +222,24 @@ def test_tabel_paginasi_urut_dan_cari(client) -> None:
 
 
 def test_filter_tidak_valid_422(client) -> None:
-    assert client.get("/api/ringkasan", params={"klaster": 9}).status_code == 422
-    assert (
-        client.get("/api/ringkasan", params={"kategori_gurem": "Ekstrem"}).status_code
-        == 422
-    )
-    assert (
-        client.get("/api/kecamatan/tabel", params={"urut": "acak"}).status_code == 422
-    )
+    response = client.get("/api/ringkasan", params={"klaster": 9})
+    assert response.status_code == 422
+    assert response.json()["pesan"] == "Nilai klaster harus 0 sampai 3"
+
+    response = client.get("/api/ringkasan", params={"kategori_gurem": "Ekstrem"})
+    assert response.status_code == 422
+    assert "Nilai kategori_gurem harus Rendah, Sedang, atau Tinggi" in response.text
+
+    response = client.get("/api/kecamatan/tabel", params={"urut": "acak"})
+    assert response.status_code == 422
+    assert "Nilai urut tidak dikenal" in response.text
+
+
+def test_batas_memakai_gzip(client) -> None:
+    with client.stream(
+        "GET", "/api/batas", headers={"Accept-Encoding": "gzip"}
+    ) as response:
+        assert response.status_code == 200
+        assert response.headers.get("content-encoding") == "gzip"
+        raw = b"".join(response.iter_raw())
+    assert 0 < len(raw) < 475329

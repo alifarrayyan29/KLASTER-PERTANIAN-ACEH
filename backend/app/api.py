@@ -41,7 +41,7 @@ def filter_params(
         if not cocok:
             raise HTTPException(
                 status_code=422,
-                detail="kategori_gurem harus Rendah, Sedang, atau Tinggi",
+                detail="Nilai kategori_gurem harus Rendah, Sedang, atau Tinggi",
             )
         kategori_gurem = cocok[0]
     return FilterParams(
@@ -126,7 +126,7 @@ def batas(
         ref["nomor_cluster"]: ref["nama_cluster"] for ref in ref_cluster_list(session)
     }
     features = []
-    for r in daftar_kecamatan(session, filters):
+    for r in daftar_kecamatan(session, filters, include_batas=True):
         features.append(
             {
                 "type": "Feature",
@@ -271,7 +271,7 @@ def temuan(
         posisi = "mendekati"
     teks = (
         f"Pilih Klaster {filters.klaster}: peta fokus ke {ref.get('deskripsi')} "
-        f"dan gurem pangan {arah} jadi {format_persen_id(_round2(x))}%, "
+        f"dan gurem pangan {arah} jadi {format_persen_id(x, 1)}%, "
         f"{posisi} rata-rata {format_persen_id(_round2(y))}%."
     )
     return {

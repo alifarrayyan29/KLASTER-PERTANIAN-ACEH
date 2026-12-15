@@ -10,7 +10,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Optional
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, defer
 
 from app.core.config import config
 from app.models import (
@@ -50,9 +50,18 @@ def proses_terbaru(session: Session) -> Optional[ProsesCluster]:
     )
 
 
-def daftar_kecamatan(session: Session, filters: FilterParams) -> list[dict]:
-    """Baris kecamatan terfilter dengan definisi turunan lengkap."""
-    wilayah_rows = session.query(Wilayah).all()
+def daftar_kecamatan(
+    session: Session, filters: FilterParams, include_batas: bool = False
+) -> list[dict]:
+    """Baris kecamatan terfilter dengan definisi turunan lengkap.
+
+    Kolom geometri ``batas_wilayah`` hanya dimuat bila ``include_batas``
+    (endpoint ``/api/batas``) agar endpoint lain tetap ringan.
+    """
+    query = session.query(Wilayah)
+    if not include_batas:
+        query = query.options(defer(Wilayah.batas_wilayah))
+    wilayah_rows = query.all()
     parent_by_kode = {w.kode_wilayah: w for w in wilayah_rows}
 
     proses = proses_terbaru(session)
@@ -107,7 +116,7 @@ def daftar_kecamatan(session: Session, filters: FilterParams) -> list[dict]:
                 "usaha_pangan": pangan.jumlah_usaha if pangan else 0,
                 "persen_gurem_pangan": persen_gurem,
                 "kategori_gurem": kategori_dari_persen(persen_gurem),
-                "batas_wilayah": w.batas_wilayah,
+                "batas_wilayah": w.batas_wilayah if include_batas else None,
                 "usaha_per_subsektor": {
                     nama_subsektor[r.id_subsektor]: r.jumlah_usaha
                     for r in per_subsektor.values()
@@ -162,7 +171,7 @@ def ref_cluster_list(session: Session) -> list[dict]:
     ]
 
 
-def format_persen_id(nilai: float) -> str:
-    """Format id-ID dengan dua desimal: titik ribuan, koma desimal."""
-    text = f"{nilai:,.2f}"
+def format_persen_id(nilai: float, desimal: int = 2) -> str:
+    """Format id-ID: titik untuk ribuan, koma untuk desimal."""
+    text = f"{nilai:,.{desimal}f}"
     return text.replace(",", "X").replace(".", ",").replace("X", ".")
