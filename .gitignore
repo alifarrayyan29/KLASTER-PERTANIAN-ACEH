@@ -1,0 +1,23 @@
+# Dependensi dan build
+node_modules/
+dist/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Lingkungan dan rahasia
+.env
+.env.*
+!.env.example
+
+# Alat
+.pytest_cache/
+coverage/
+.vite/
+*.egg-info/
+*.tsbuildinfo
+
+# Sistem
+.DS_Store
+Thumbs.db
