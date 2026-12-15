@@ -1,0 +1,178 @@
+import * as L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import { useEffect, useRef } from "react";
+
+import type { ProfilKlaster, TitikKecamatan } from "../api";
+import { config } from "../config";
+import { formatAngkaId } from "../lib/format";
+import { radiusTitik, warnaKlaster } from "../lib/map";
+import ClusterList from "./ClusterList";
+
+interface MapCardProps {
+  points: TitikKecamatan[];
+  profil: ProfilKlaster[];
+  selectedKlaster: string;
+  onSelectKlaster: (nomorCluster: number) => void;
+  onSelectPoint: (point: TitikKecamatan) => void;
+  loading: boolean;
+  error: string | null;
+}
+
+const PUSAT_ACEH: [number, number] = [4.6, 96.8];
+
+function escapeHtml(text: string): string {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+
+export default function MapCard({
+  points,
+  profil,
+  selectedKlaster,
+  onSelectKlaster,
+  onSelectPoint,
+  loading,
+  error,
+}: MapCardProps) {
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const markersRef = useRef<L.LayerGroup | null>(null);
+  const namaKlaster = profil
+    .map((item) => item.nama_cluster)
+    .join("|");
+
+  useEffect(() => {
+    if (!mapContainerRef.current || mapRef.current) return;
+    const map = L.map(mapContainerRef.current, {
+      attributionControl: true,
+    }).setView(PUSAT_ACEH, 7);
+    L.tileLayer(config.basemap.url, {
+      attribution: config.basemap.attribution,
+      maxZoom: 12,
+    }).addTo(map);
+    markersRef.current = L.layerGroup().addTo(map);
+    mapRef.current = map;
+    return () => {
+      map.remove();
+      mapRef.current = null;
+      markersRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const layer = markersRef.current;
+    if (!map || !layer) return;
+    layer.clearLayers();
+
+    const namaByNomor = new Map(
+      profil.map((item) => [item.nomor_cluster, item.nama_cluster]),
+    );
+    const latlngs: L.LatLng[] = [];
+    for (const point of points) {
+      if (point.latitude === null || point.longitude === null) continue;
+      const latlng = L.latLng(point.latitude, point.longitude);
+      latlngs.push(latlng);
+      const marker = L.circleMarker(latlng, {
+        radius: radiusTitik(point.total_usaha),
+        color: "white",
+        weight: 1,
+        fillColor: warnaKlaster(point.klaster),
+        fillOpacity: 0.78,
+      });
+      const namaKlasterPoint =
+        point.klaster !== null
+          ? (namaByNomor.get(point.klaster) ?? `Klaster ${point.klaster}`)
+          : "Tanpa klaster";
+      marker.bindTooltip(
+        `<strong>${escapeHtml(point.nama)}</strong><br>${escapeHtml(point.kabupaten ?? "")}<br>${escapeHtml(namaKlasterPoint)}`,
+      );
+      marker.on("click", () => onSelectPoint(point));
+      marker.addTo(layer);
+    }
+
+    if (latlngs.length > 1) {
+      map.fitBounds(L.latLngBounds(latlngs), { padding: [24, 24] });
+    } else if (latlngs.length === 1) {
+      map.setView(latlngs[0], 11);
+    } else {
+      map.setView(PUSAT_ACEH, 7);
+    }
+    // namaKlaster adalah penanda perubahan nama (tooltip) dari profil.
+    void namaKlaster;
+  }, [points, profil, namaKlaster, onSelectPoint]);
+
+  return (
+    <section
+      aria-label="Peta kecamatan"
+      className="rounded-3xl bg-white p-4 shadow-sm sm:p-5"
+    >
+      <h2 className="text-lg font-bold text-hijauTua">
+        Peta kecamatan: warna = klaster, ukuran = usaha
+      </h2>
+      <p className="text-sm text-hijauMenengah">Klik titik untuk memfilter</p>
+
+      {error && (
+        <p
+          role="alert"
+          className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800"
+        >
+          {error}
+        </p>
+      )}
+
+      <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div>
+          <div className="relative overflow-hidden rounded-xl bg-latarPucat">
+            <div
+              ref={mapContainerRef}
+              className="z-0 h-[360px] w-full"
+              role="img"
+              aria-label="Peta titik kecamatan Aceh, warna menunjukkan klaster dan ukuran menunjukkan total usaha"
+            />
+            {loading && (
+              <span className="absolute right-3 top-3 z-[500] rounded-full bg-white/90 px-3 py-1 text-sm text-hijauMenengah shadow">
+                Memuat titik…
+              </span>
+            )}
+          </div>
+
+          <div
+            className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1"
+            aria-label="Legenda klaster"
+          >
+            <span className="font-semibold text-hijauTua">Klaster</span>
+            {profil.map((item) => (
+              <span
+                key={item.nomor_cluster}
+                className="inline-flex items-center gap-1.5 text-sm text-hijauTua"
+              >
+                <span
+                  className="h-3 w-3 rounded-full border border-white shadow"
+                  style={{ backgroundColor: warnaKlaster(item.nomor_cluster) }}
+                  aria-hidden="true"
+                />
+                {item.nama_cluster}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <aside aria-label="Empat karakter pertanian">
+          <ClusterList
+            profil={profil}
+            selectedKlaster={selectedKlaster}
+            onSelect={onSelectKlaster}
+          />
+          <p className="mt-2 text-sm text-hijauMenengah">
+            {points.length > 0
+              ? `${formatAngkaId(points.length)} titik tampil`
+              : "Tidak ada titik pada filter ini"}
+          </p>
+        </aside>
+      </div>
+    </section>
+  );
+}

@@ -12,6 +12,7 @@ export interface FilterState {
   kabupaten: string;
   klaster: string;
   kategoriGurem: string;
+  kode: string;
 }
 
 export interface OpsiKabupaten {
@@ -45,6 +46,26 @@ export interface Ringkasan {
   total_usaha_tanaman_pangan: number;
 }
 
+export interface TitikKecamatan {
+  kode: string;
+  nama: string;
+  kabupaten: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  klaster: number | null;
+  total_usaha: number;
+  persen_gurem_pangan: number;
+  kategori_gurem: string;
+}
+
+export interface ProfilKlaster {
+  nomor_cluster: number;
+  nama_cluster: string;
+  deskripsi: string;
+  jumlah_kecamatan: number;
+  komposisi_usaha_persen: Record<string, number>;
+}
+
 export interface Metode {
   tahun: number;
   algoritma: string;
@@ -59,12 +80,13 @@ export interface Metode {
   status: string;
 }
 
-function queryFilters(filters: FilterState): URLSearchParams {
+export function queryFilters(filters: FilterState): URLSearchParams {
   const params = new URLSearchParams();
   if (filters.q.trim()) params.set("q", filters.q.trim());
   if (filters.kabupaten) params.set("kabupaten", filters.kabupaten);
   if (filters.klaster !== "") params.set("klaster", filters.klaster);
   if (filters.kategoriGurem) params.set("kategori_gurem", filters.kategoriGurem);
+  if (filters.kode) params.set("kode", filters.kode);
   return params;
 }
 
@@ -93,4 +115,18 @@ export function getRingkasan(filters: FilterState): Promise<Ringkasan> {
 
 export function getMetode(): Promise<Metode> {
   return fetchJson<Metode>("/api/metode");
+}
+
+export function getKecamatan(filters: FilterState): Promise<TitikKecamatan[]> {
+  return fetchJson<TitikKecamatan[]>("/api/kecamatan", filters);
+}
+
+/** Profil klaster selalu tanpa filter klaster agar keempat baris tetap tampil. */
+export function getProfilKlaster(
+  filters: FilterState,
+): Promise<ProfilKlaster[]> {
+  return fetchJson<ProfilKlaster[]>("/api/profil-klaster", {
+    ...filters,
+    klaster: "",
+  });
 }

@@ -12,6 +12,8 @@ vi.mock("./api", () => ({
     kategori_gurem: ["Rendah", "Sedang", "Tinggi"],
     kecamatan: [{ kode: "1101010", nama: "Teupah Selatan", kabupaten: "Simeulue" }],
   })),
+  getKecamatan: vi.fn(async () => []),
+  getProfilKlaster: vi.fn(async () => []),
   getRingkasan: vi.fn(async () => ({
     jumlah_kecamatan: 1,
     jumlah_kabupaten: 1,

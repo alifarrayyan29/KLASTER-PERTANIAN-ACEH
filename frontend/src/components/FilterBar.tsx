@@ -75,7 +75,7 @@ export default function FilterBar({
                     className="block w-full px-3 py-2 text-left text-hijauTua hover:bg-latarPucat focus:bg-latarPucat focus:outline-none"
                     onMouseDown={(event) => {
                       event.preventDefault();
-                      set({ q: item.nama });
+                      set({ q: item.nama, kode: item.kode });
                       setSaranTerbuka(false);
                     }}
                   >

@@ -2,15 +2,20 @@ import { useEffect, useState } from "react";
 
 import {
   getFilterOpsi,
+  getKecamatan,
   getMetode,
+  getProfilKlaster,
   getRingkasan,
   type FilterOpsi,
   type FilterState,
   type Metode,
+  type ProfilKlaster,
   type Ringkasan,
+  type TitikKecamatan,
 } from "./api";
 import FilterBar, { type TabAktif } from "./components/FilterBar";
 import Header from "./components/Header";
+import MapCard from "./components/MapCard";
 import MethodFlow from "./components/MethodFlow";
 import StatCards from "./components/StatCards";
 import { config } from "./config";
@@ -21,6 +26,7 @@ const FILTER_AWAL: FilterState = {
   kabupaten: "",
   klaster: "",
   kategoriGurem: "",
+  kode: "",
 };
 
 export default function App() {
@@ -37,6 +43,12 @@ export default function App() {
   const [metode, setMetode] = useState<Metode | null>(null);
   const [metodeLoading, setMetodeLoading] = useState(true);
   const [metodeError, setMetodeError] = useState<string | null>(null);
+
+  const [titik, setTitik] = useState<TitikKecamatan[]>([]);
+  const [titikLoading, setTitikLoading] = useState(true);
+  const [titikError, setTitikError] = useState<string | null>(null);
+
+  const [profil, setProfil] = useState<ProfilKlaster[]>([]);
 
   useEffect(() => {
     let aktif = true;
@@ -108,6 +120,72 @@ export default function App() {
     };
   }, [filters]);
 
+  useEffect(() => {
+    let aktif = true;
+    setTitikLoading(true);
+    getKecamatan(filters)
+      .then((data) => {
+        if (aktif) {
+          setTitik(data);
+          setTitikError(null);
+        }
+      })
+      .catch((error: unknown) => {
+        if (aktif) {
+          setTitikError(
+            error instanceof Error ? error.message : "Gagal memuat titik peta.",
+          );
+        }
+      })
+      .finally(() => {
+        if (aktif) setTitikLoading(false);
+      });
+    return () => {
+      aktif = false;
+    };
+  }, [filters]);
+
+  // Profil diambil TANPA filter klaster, tetapi dengan filter lain.
+  useEffect(() => {
+    let aktif = true;
+    getProfilKlaster(filters)
+      .then((data) => {
+        if (aktif) setProfil(data);
+      })
+      .catch(() => {
+        if (aktif) setProfil([]);
+      });
+    return () => {
+      aktif = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filters.q, filters.kabupaten, filters.kategoriGurem, filters.kode]);
+
+  const handleFilterChange = (next: FilterState) => {
+    // Mengetik manual pada kotak cari membatalkan kode titik terpilih,
+    // kecuali bila perubahan datang dari saran/klik yang menetapkan kode.
+    if (next.q !== filters.q && !next.kode) {
+      setFilters({ ...next, kode: "" });
+    } else {
+      setFilters(next);
+    }
+  };
+
+  const handleSelectKlaster = (nomor: number) => {
+    setFilters((current) => ({
+      ...current,
+      klaster: current.klaster === String(nomor) ? "" : String(nomor),
+    }));
+  };
+
+  const handleSelectPoint = (point: TitikKecamatan) => {
+    setFilters((current) => ({
+      ...current,
+      kode: point.kode,
+      q: point.nama,
+    }));
+  };
+
   const subjudulHeader = metode
     ? `${formatAngkaId(metode.jumlah_kecamatan)} kecamatan, ${formatAngkaId(
         metode.jumlah_cluster,
@@ -125,7 +203,7 @@ export default function App() {
 
         <FilterBar
           filters={filters}
-          onChange={setFilters}
+          onChange={handleFilterChange}
           options={opsi}
           optionsError={opsiError}
           tabAktif={tabAktif}
@@ -140,12 +218,15 @@ export default function App() {
               error={ringkasanError}
             />
             <MethodFlow data={metode} loading={metodeLoading} error={metodeError} />
-            <section
-              aria-label="Peta dan grafik"
-              className="rounded-2xl border border-dashed border-hijauMenengah bg-white/60 p-5 text-center text-hijauMenengah"
-            >
-              Peta kecamatan dan grafik dikerjakan pada tahap berikutnya.
-            </section>
+            <MapCard
+              points={titik}
+              profil={profil}
+              selectedKlaster={filters.klaster}
+              onSelectKlaster={handleSelectKlaster}
+              onSelectPoint={handleSelectPoint}
+              loading={titikLoading}
+              error={titikError}
+            />
           </main>
         ) : (
           <main className="rounded-2xl bg-white p-6 shadow-sm">
