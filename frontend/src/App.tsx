@@ -4,22 +4,33 @@ import {
   getBatas,
   getFilterOpsi,
   getKecamatan,
+  getKomposisiKabupaten,
   getMetode,
   getProfilKlaster,
   getRingkasan,
+  getSubsektorDominan,
+  getTemuan,
   type BatasFeatureCollection,
   type FilterOpsi,
   type FilterState,
+  type KomposisiKabupaten,
   type Metode,
   type ProfilKlaster,
   type Ringkasan,
+  type SubsektorDominan,
+  type Temuan,
   type TitikKecamatan,
 } from "./api";
+import ClusterStackCard from "./components/ClusterStackCard";
+import DominantDonutCard from "./components/DominantDonutCard";
 import FilterBar, { type TabAktif } from "./components/FilterBar";
+import Footer from "./components/Footer";
 import Header from "./components/Header";
+import KabupatenStackCard from "./components/KabupatenStackCard";
 import MapCard from "./components/MapCard";
 import MethodFlow from "./components/MethodFlow";
 import StatCards from "./components/StatCards";
+import TemuanBanner from "./components/TemuanBanner";
 import { config } from "./config";
 import { formatAngkaId } from "./lib/format";
 
@@ -51,6 +62,20 @@ export default function App() {
   const [titikError, setTitikError] = useState<string | null>(null);
 
   const [profil, setProfil] = useState<ProfilKlaster[]>([]);
+  const [profilLoading, setProfilLoading] = useState(true);
+  const [profilError, setProfilError] = useState<string | null>(null);
+
+  const [komposisi, setKomposisi] = useState<KomposisiKabupaten[]>([]);
+  const [komposisiLoading, setKomposisiLoading] = useState(true);
+  const [komposisiError, setKomposisiError] = useState<string | null>(null);
+
+  const [dominan, setDominan] = useState<SubsektorDominan[]>([]);
+  const [dominanLoading, setDominanLoading] = useState(true);
+  const [dominanError, setDominanError] = useState<string | null>(null);
+
+  const [temuan, setTemuan] = useState<Temuan | null>(null);
+  const [temuanLoading, setTemuanLoading] = useState(true);
+  const [temuanError, setTemuanError] = useState<string | null>(null);
   // Latar batas dimuat SEKALI tanpa filter lalu disimpan di memori.
   const [batas, setBatas] = useState<BatasFeatureCollection | null>(null);
 
@@ -167,18 +192,105 @@ export default function App() {
   // Profil diambil TANPA filter klaster, tetapi dengan filter lain.
   useEffect(() => {
     let aktif = true;
+    setProfilLoading(true);
     getProfilKlaster(filters)
       .then((data) => {
-        if (aktif) setProfil(data);
+        if (aktif) {
+          setProfil(data);
+          setProfilError(null);
+        }
       })
-      .catch(() => {
-        if (aktif) setProfil([]);
+      .catch((error: unknown) => {
+        if (aktif) {
+          setProfil([]);
+          setProfilError(
+            error instanceof Error ? error.message : "Gagal memuat profil klaster.",
+          );
+        }
+      })
+      .finally(() => {
+        if (aktif) setProfilLoading(false);
       });
     return () => {
       aktif = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters.q, filters.kabupaten, filters.kategoriGurem, filters.kode]);
+
+  useEffect(() => {
+    let aktif = true;
+    setKomposisiLoading(true);
+    getKomposisiKabupaten(filters)
+      .then((data) => {
+        if (aktif) {
+          setKomposisi(data);
+          setKomposisiError(null);
+        }
+      })
+      .catch((error: unknown) => {
+        if (aktif) {
+          setKomposisiError(
+            error instanceof Error ? error.message : "Gagal memuat komposisi kabupaten.",
+          );
+        }
+      })
+      .finally(() => {
+        if (aktif) setKomposisiLoading(false);
+      });
+    return () => {
+      aktif = false;
+    };
+  }, [filters]);
+
+  useEffect(() => {
+    let aktif = true;
+    setDominanLoading(true);
+    getSubsektorDominan(filters)
+      .then((data) => {
+        if (aktif) {
+          setDominan(data);
+          setDominanError(null);
+        }
+      })
+      .catch((error: unknown) => {
+        if (aktif) {
+          setDominanError(
+            error instanceof Error ? error.message : "Gagal memuat subsektor dominan.",
+          );
+        }
+      })
+      .finally(() => {
+        if (aktif) setDominanLoading(false);
+      });
+    return () => {
+      aktif = false;
+    };
+  }, [filters]);
+
+  useEffect(() => {
+    let aktif = true;
+    setTemuanLoading(true);
+    getTemuan(filters)
+      .then((data) => {
+        if (aktif) {
+          setTemuan(data);
+          setTemuanError(null);
+        }
+      })
+      .catch((error: unknown) => {
+        if (aktif) {
+          setTemuanError(
+            error instanceof Error ? error.message : "Gagal memuat temuan utama.",
+          );
+        }
+      })
+      .finally(() => {
+        if (aktif) setTemuanLoading(false);
+      });
+    return () => {
+      aktif = false;
+    };
+  }, [filters]);
 
   const handleFilterChange = (next: FilterState) => {
     // Mengetik manual pada kotak cari membatalkan kode titik terpilih,
@@ -230,22 +342,52 @@ export default function App() {
         />
 
         {tabAktif === "gambaran" ? (
-          <main className="space-y-2">
+          <main className="space-y-4">
             <StatCards
               data={ringkasan}
               loading={ringkasanLoading}
               error={ringkasanError}
             />
             <MethodFlow data={metode} loading={metodeLoading} error={metodeError} />
-            <MapCard
-              batas={batas}
-              points={titik}
-              profil={profil}
-              selectedKlaster={filters.klaster}
-              onSelectKlaster={handleSelectKlaster}
-              onSelectPoint={handleSelectPoint}
-              loading={titikLoading}
-              error={titikError}
+            <div className="grid items-start gap-4 lg:grid-cols-12">
+              <div className="lg:col-span-7">
+                <MapCard
+                  batas={batas}
+                  points={titik}
+                  profil={profil}
+                  selectedKlaster={filters.klaster}
+                  onSelectKlaster={handleSelectKlaster}
+                  onSelectPoint={handleSelectPoint}
+                  loading={titikLoading}
+                  error={titikError}
+                />
+              </div>
+              <div className="lg:col-span-5">
+                <ClusterStackCard
+                  profil={profil}
+                  selectedKlaster={filters.klaster}
+                  loading={profilLoading}
+                  error={profilError}
+                />
+              </div>
+            </div>
+            <div className="grid items-start gap-4 lg:grid-cols-2">
+              <KabupatenStackCard
+                data={komposisi}
+                profil={profil}
+                loading={komposisiLoading}
+                error={komposisiError}
+              />
+              <DominantDonutCard
+                data={dominan}
+                loading={dominanLoading}
+                error={dominanError}
+              />
+            </div>
+            <TemuanBanner data={temuan} loading={temuanLoading} error={temuanError} />
+            <Footer
+              jumlahCluster={metode?.jumlah_cluster ?? null}
+              namaPenyusun={config.namaPenyusun}
             />
           </main>
         ) : (

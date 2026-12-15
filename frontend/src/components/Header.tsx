@@ -1,3 +1,5 @@
+import { WARNA_EMAS_AKSEN, WARNA_ILUSTRASI_SAWAH } from "../constants";
+
 interface HeaderProps {
   title: string;
   subtitle: string;
@@ -11,15 +13,15 @@ function SproutIcon() {
       viewBox="0 0 48 48"
       className="h-9 w-9"
       fill="none"
-      stroke="#F4C430"
+      stroke={WARNA_EMAS_AKSEN}
       strokeWidth="2.5"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
     >
       <path d="M24 42 V24" />
-      <path d="M24 24 C24 16 18 12 10 12 C10 20 16 24 24 24 Z" fill="#F4C430" fillOpacity="0.25" />
-      <path d="M24 20 C24 12 30 8 38 8 C38 16 32 20 24 20 Z" fill="#F4C430" fillOpacity="0.45" />
+      <path d="M24 24 C24 16 18 12 10 12 C10 20 16 24 24 24 Z" fill={WARNA_EMAS_AKSEN} fillOpacity="0.25" />
+      <path d="M24 20 C24 12 30 8 38 8 C38 16 32 20 24 20 Z" fill={WARNA_EMAS_AKSEN} fillOpacity="0.45" />
       <path d="M14 42 H34" />
     </svg>
   );
@@ -36,17 +38,17 @@ function RiceFieldIllustration() {
     >
       <defs>
         <linearGradient id="langit" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#FFE9A8" />
-          <stop offset="55%" stopColor="#BCD8A8" />
-          <stop offset="100%" stopColor="#74C69D" />
+          <stop offset="0%" stopColor={WARNA_ILUSTRASI_SAWAH.langitAtas} />
+          <stop offset="55%" stopColor={WARNA_ILUSTRASI_SAWAH.langitBawah} />
+          <stop offset="100%" stopColor={WARNA_ILUSTRASI_SAWAH.dasarGradien} />
         </linearGradient>
       </defs>
       <rect width="640" height="360" fill="url(#langit)" />
-      <circle cx="520" cy="78" r="34" fill="#F4C430" fillOpacity="0.85" />
-      <path d="M0 210 Q160 140 340 190 T640 175 V360 H0 Z" fill="#40916C" opacity="0.85" />
-      <path d="M0 260 Q200 205 400 248 T640 240 V360 H0 Z" fill="#2D6A4F" opacity="0.9" />
-      <path d="M0 310 Q220 272 440 300 T640 296 V360 H0 Z" fill="#1B4332" />
-      <g stroke="#D8F3DC" strokeWidth="2" opacity="0.5">
+      <circle cx="520" cy="78" r="34" fill={WARNA_EMAS_AKSEN} fillOpacity="0.85" />
+      <path d="M0 210 Q160 140 340 190 T640 175 V360 H0 Z" fill={WARNA_ILUSTRASI_SAWAH.bukitJauh} opacity="0.85" />
+      <path d="M0 260 Q200 205 400 248 T640 240 V360 H0 Z" fill={WARNA_ILUSTRASI_SAWAH.bukitTengah} opacity="0.9" />
+      <path d="M0 310 Q220 272 440 300 T640 296 V360 H0 Z" fill={WARNA_ILUSTRASI_SAWAH.bukitDekat} />
+      <g stroke={WARNA_ILUSTRASI_SAWAH.tunasPucat} strokeWidth="2" opacity="0.5">
         <path d="M90 338 q4 -14 0 -26" />
         <path d="M180 344 q4 -14 0 -26" />
         <path d="M330 350 q4 -14 0 -26" />

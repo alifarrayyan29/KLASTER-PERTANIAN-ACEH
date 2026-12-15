@@ -24,6 +24,12 @@ vi.mock("./api", () => ({
     ],
   })),
   getKecamatan: vi.fn(async () => []),
+  getKomposisiKabupaten: vi.fn(async () => []),
+  getSubsektorDominan: vi.fn(async () => []),
+  getTemuan: vi.fn(async () => ({
+    klaster: null,
+    teks: "Pilih satu klaster untuk melihat temuan utamanya.",
+  })),
   getProfilKlaster: vi.fn(async () => [
     {
       nomor_cluster: 0,
@@ -74,7 +80,7 @@ describe("App (kerangka Tahap 4)", () => {
   it("meminta /api/batas hanya sekali walau filter berubah", async () => {
     render(<App />);
     await waitFor(() => expect(api.getBatas).toHaveBeenCalledTimes(1));
-    fireEvent.click(screen.getByRole("button", { name: /Lumbung Pangan/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Lumbung Pangan/ }));
     await waitFor(() =>
       expect(
         screen.getByRole("button", { name: /Lumbung Pangan/ }),

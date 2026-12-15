@@ -11,6 +11,37 @@ export const WARNA_KLASTER: Record<number, string> = {
 
 export const WARNA_KLASTER_DEFAULT = "#607D8B";
 
+/** Warna subsektor (SPEC_TAMPILAN) — satu-satunya sumber hex subsektor. */
+export const URUTAN_SUBSEKTOR = [
+  "Tanaman Pangan",
+  "Hortikultura",
+  "Perkebunan",
+  "Peternakan",
+  "Perikanan",
+] as const;
+
+export const WARNA_SUBSEKTOR: Record<string, string> = {
+  "Tanaman Pangan": "#FFC107",
+  Hortikultura: "#4CAF50",
+  Perkebunan: "#1B4332",
+  Peternakan: "#B5714F",
+  Perikanan: "#64B5F6",
+};
+
+export const WARNA_SOROTAN = "#FFE066";
+
+/** Warna ilustrasi header (sumber tunggal agar tidak ada hex tersebar). */
+export const WARNA_EMAS_AKSEN = "#F4C430";
+export const WARNA_ILUSTRASI_SAWAH = {
+  langitAtas: "#FFE9A8",
+  langitBawah: "#BCD8A8",
+  dasarGradien: "#74C69D",
+  bukitJauh: "#40916C",
+  bukitTengah: "#2D6A4F",
+  bukitDekat: "#1B4332",
+  tunasPucat: "#D8F3DC",
+};
+
 /** Gaya lapisan latar batas kecamatan (bukan tile eksternal). */
 export const WARNA_ISI_LATAR_BATAS = "#DDE3D8";
 export const WARNA_GARIS_LATAR_BATAS = "#FFFFFF";

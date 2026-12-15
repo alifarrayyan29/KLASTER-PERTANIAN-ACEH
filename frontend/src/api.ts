@@ -66,6 +66,26 @@ export interface ProfilKlaster {
   komposisi_usaha_persen: Record<string, number>;
 }
 
+export interface KomposisiKabupaten {
+  nama: string;
+  per_klaster: Record<string, number>;
+}
+
+export interface SubsektorDominan {
+  subsektor: string;
+  jumlah_kecamatan: number;
+  persen: number;
+}
+
+export interface Temuan {
+  klaster: number | null;
+  nama_cluster?: string | null;
+  deskripsi?: string | null;
+  rata_rata_klaster?: number | null;
+  rata_rata_global?: number;
+  teks: string;
+}
+
 export interface BatasFeatureCollection {
   type: "FeatureCollection";
   features: Array<{
@@ -124,6 +144,22 @@ export function getRingkasan(filters: FilterState): Promise<Ringkasan> {
 
 export function getMetode(): Promise<Metode> {
   return fetchJson<Metode>("/api/metode");
+}
+
+export function getKomposisiKabupaten(
+  filters: FilterState,
+): Promise<KomposisiKabupaten[]> {
+  return fetchJson<KomposisiKabupaten[]>("/api/komposisi-kabupaten", filters);
+}
+
+export function getSubsektorDominan(
+  filters: FilterState,
+): Promise<SubsektorDominan[]> {
+  return fetchJson<SubsektorDominan[]>("/api/subsektor-dominan", filters);
+}
+
+export function getTemuan(filters: FilterState): Promise<Temuan> {
+  return fetchJson<Temuan>("/api/temuan", filters);
 }
 
 /** Semua batas kecamatan tanpa filter — untuk lapisan latar peta (dipanggil sekali). */

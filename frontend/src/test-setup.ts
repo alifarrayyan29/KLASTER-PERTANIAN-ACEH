@@ -7,6 +7,17 @@ const svgProto = (
     SVGSVGElement?: { prototype: Record<string, unknown> };
   }
 ).SVGSVGElement?.prototype;
+// jsdom tidak menyediakan ResizeObserver yang dipakai ResponsiveContainer Recharts.
+if (!("ResizeObserver" in globalThis)) {
+  class ResizeObserverStub {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  (globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver =
+    ResizeObserverStub;
+}
+
 if (svgProto && !svgProto.createSVGRect) {
   svgProto.createSVGRect = () => ({ x: 0, y: 0, width: 0, height: 0 });
 }

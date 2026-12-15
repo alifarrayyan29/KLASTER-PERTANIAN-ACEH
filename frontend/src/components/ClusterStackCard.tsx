@@ -1,0 +1,155 @@
+import {
+  Bar,
+  BarChart,
+  Cell,
+  LabelList,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+
+import type { ProfilKlaster } from "../api";
+import { URUTAN_SUBSEKTOR, WARNA_SUBSEKTOR } from "../constants";
+import { formatPersenId } from "../lib/format";
+import {
+  labelSegmenTampil,
+  ringkasanProfil,
+  seriProfilKlaster,
+} from "../lib/charts";
+
+interface ClusterStackCardProps {
+  profil: ProfilKlaster[];
+  selectedKlaster: string;
+  loading: boolean;
+  error: string | null;
+}
+
+interface LabelProps {
+  x?: number | string;
+  y?: number | string;
+  width?: number | string;
+  height?: number | string;
+  value?: number | string;
+  payload?: Record<string, unknown>;
+}
+
+function SegLabel(props: LabelProps & { subsektor: string }) {
+  const { x = 0, y = 0, width = 0, height = 0, value, subsektor, payload } = props;
+  const X = Number(x);
+  const Y = Number(y);
+  const W = Number(width);
+  const H = Number(height);
+  // Nilai segmen dari payload baris (label Recharts membawa posisi kumulatif,
+  // dan payload segmen dapat bersarang satu tingkat di payload.payload).
+  const payloadDalam = payload?.payload as Record<string, unknown> | undefined;
+  const nilaiSegmen = Number(payload?.[subsektor] ?? payloadDalam?.[subsektor] ?? value ?? 0);
+  if (!labelSegmenTampil(nilaiSegmen, W)) return null;
+  return (
+    <text
+      x={X + W / 2}
+      y={Y + H / 2}
+      textAnchor="middle"
+      dominantBaseline="central"
+      fontSize={11}
+      fill={subsektor === "Perkebunan" ? "white" : WARNA_SUBSEKTOR["Perkebunan"]}
+    >
+      {formatPersenId(nilaiSegmen)}
+    </text>
+  );
+}
+
+export default function ClusterStackCard({
+  profil,
+  selectedKlaster,
+  loading,
+  error,
+}: ClusterStackCardProps) {
+  const rows = seriProfilKlaster(profil);
+  const kosong = profil.filter((item) => item.jumlah_kecamatan === 0);
+
+  return (
+    <section
+      aria-label="Apa yang diusahakan tiap klaster"
+      className="rounded-3xl bg-white p-4 shadow-sm sm:p-5"
+    >
+      <h2 className="text-lg font-bold text-hijauTua">
+        Apa yang diusahakan tiap klaster? (100%)
+      </h2>
+
+      {error && (
+        <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+          {error}
+        </p>
+      )}
+
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1" aria-hidden="true">
+        {URUTAN_SUBSEKTOR.map((nama) => (
+          <span key={nama} className="inline-flex items-center gap-1.5 text-sm text-hijauTua">
+            <span
+              className="h-3 w-3 rounded-sm"
+              style={{ backgroundColor: WARNA_SUBSEKTOR[nama] }}
+            />
+            {nama}
+          </span>
+        ))}
+      </div>
+
+      {loading && profil.length === 0 ? (
+        <p className="py-10 text-center text-hijauMenengah">Memuat grafik…</p>
+      ) : (
+        <div
+          role="img"
+          aria-label={`Grafik batang bertumpuk komposisi usaha per klaster dalam persen. ${ringkasanProfil(profil)}`}
+          className="mt-2"
+        >
+          <ResponsiveContainer width="100%" height={250}>
+            <BarChart data={rows} layout="vertical" margin={{ left: 8, right: 12, top: 8, bottom: 0 }}>
+              <XAxis
+                type="number"
+                domain={[0, 100]}
+                ticks={[0, 25, 50, 75, 100]}
+                tickFormatter={(value: number) => `${value}%`}
+                tick={{ fontSize: 12 }}
+              />
+              <YAxis type="category" dataKey="nama" width={86} tick={{ fontSize: 12 }} />
+              <Tooltip formatter={(value) => formatPersenId(Number(value))} />
+              {URUTAN_SUBSEKTOR.map((nama) => (
+                <Bar
+                  key={nama}
+                  dataKey={nama}
+                  stackId="total"
+                  fill={WARNA_SUBSEKTOR[nama]}
+                >
+                  <LabelList
+                    dataKey={nama}
+                    content={(props: LabelProps) => (
+                      <SegLabel {...props} subsektor={nama} />
+                    )}
+                  />
+                  {rows.map((row) => (
+                    <Cell
+                      key={row.nomor_cluster}
+                      fillOpacity={
+                        selectedKlaster === "" ||
+                        row.nomor_cluster === Number(selectedKlaster)
+                          ? 1
+                          : 0.4
+                      }
+                    />
+                  ))}
+                </Bar>
+              ))}
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+
+      {kosong.map((item) => (
+        <p key={item.nomor_cluster} className="mt-1 text-sm text-hijauMenengah">
+          Klaster {item.nomor_cluster} ({item.nama_cluster}): tidak ada kecamatan
+        </p>
+      ))}
+    </section>
+  );
+}

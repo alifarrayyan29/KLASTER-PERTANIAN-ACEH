@@ -10,11 +10,6 @@ export default {
         beige: "#D2CDB4",
         emas: "#F4C430",
         sorotan: "#FFE066",
-        subsektorPangan: "#FFC107",
-        subsektorHorti: "#4CAF50",
-        subsektorKebun: "#1B4332",
-        subsektorTernak: "#B5714F",
-        subsektorIkan: "#64B5F6",
       },
       fontFamily: {
         sans: ["Inter", "Roboto", "system-ui", "sans-serif"],
