@@ -1,12 +1,9 @@
-"""Titik masuk FastAPI (skeleton Tahap 0).
-
-Tahap ini hanya menyediakan pemeriksaan kesehatan dan konfigurasi pusat.
-API data, skema database, dan seed dikerjakan pada tahapnya sendiri.
-"""
+"""Titik masuk FastAPI: kesehatan, konfigurasi, dan router API dashboard."""
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api import router as api_router
 from app.core.config import config, load_config
 
 app = FastAPI(title=config.app_title)
@@ -17,6 +14,8 @@ app.add_middleware(
     allow_methods=["GET"],
     allow_headers=["*"],
 )
+
+app.include_router(api_router)
 
 
 @app.get("/health")

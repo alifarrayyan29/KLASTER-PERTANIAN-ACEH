@@ -42,3 +42,10 @@ def get_engine(url: str | None = None) -> Engine:
 
 def get_session_factory(url: str | None = None) -> sessionmaker[Session]:
     return sessionmaker(bind=get_engine(url), expire_on_commit=False)
+
+
+def get_db():
+    """Dependensi FastAPI: satu sesi database per permintaan."""
+    factory = get_session_factory()
+    with factory() as session:
+        yield session
