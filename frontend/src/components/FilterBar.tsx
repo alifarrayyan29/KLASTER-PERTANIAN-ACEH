@@ -1,17 +1,23 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
-import type { FilterOpsi, FilterState } from "../api";
-
-export type TabAktif = "gambaran" | "jelajah";
+import type { FilterOpsi } from "../api";
+import {
+  filterAktif,
+  type FilterState,
+  type TabAktif,
+} from "../lib/filters";
 
 interface FilterBarProps {
   filters: FilterState;
   onChange: (filters: FilterState) => void;
+  onResetFilters: () => void;
   options: FilterOpsi | null;
   optionsError: string | null;
   tabAktif: TabAktif;
   onTabChange: (tab: TabAktif) => void;
 }
+
+const DEBOUNCE_CARI_MS = 300;
 
 const controlClass =
   "w-full rounded-lg border-2 border-hijauMenengah bg-white px-3 py-2.5 text-hijauTua shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-hijauMenengah";
@@ -20,16 +26,33 @@ const labelClass = "mb-1 block text-sm font-semibold text-hijauTua";
 export default function FilterBar({
   filters,
   onChange,
+  onResetFilters,
   options,
   optionsError,
   tabAktif,
   onTabChange,
 }: FilterBarProps) {
   const [saranTerbuka, setSaranTerbuka] = useState(false);
+  const [teksCari, setTeksCari] = useState(filters.q);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const terakhirDikirimRef = useRef(filters.q);
+  const filtersRef = useRef(filters);
+  filtersRef.current = filters;
+
+  // Sinkronkan teks kotak cari bila q berubah dari luar (klik titik,
+  // Atur ulang, atau URL awal) — bukan dari ketikan sendiri.
+  useEffect(() => {
+    if (filters.q !== terakhirDikirimRef.current) {
+      terakhirDikirimRef.current = filters.q;
+      setTeksCari(filters.q);
+    }
+  }, [filters.q]);
+
+  useEffect(() => () => clearTimeout(timerRef.current), []);
 
   const saran = useMemo(() => {
-    if (!options || !filters.q.trim()) return [];
-    const needle = filters.q.trim().toLowerCase();
+    if (!options || !teksCari.trim()) return [];
+    const needle = teksCari.trim().toLowerCase();
     return options.kecamatan
       .filter(
         (item) =>
@@ -37,9 +60,28 @@ export default function FilterBar({
           (!filters.kabupaten || item.kabupaten === filters.kabupaten),
       )
       .slice(0, 8);
-  }, [options, filters.q, filters.kabupaten]);
+  }, [options, teksCari, filters.kabupaten]);
 
   const set = (patch: Partial<FilterState>) => onChange({ ...filters, ...patch });
+
+  const handleTeksCari = (value: string) => {
+    setTeksCari(value);
+    setSaranTerbuka(true);
+    clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      terakhirDikirimRef.current = value;
+      onChange({ ...filtersRef.current, q: value, kode: "" });
+    }, DEBOUNCE_CARI_MS);
+  };
+
+  const handleAturUlang = () => {
+    clearTimeout(timerRef.current);
+    terakhirDikirimRef.current = "";
+    setTeksCari("");
+    onResetFilters();
+  };
+
+  const adaFilterAktif = filterAktif(filters) || teksCari.trim() !== "";
 
   return (
     <section aria-label="Filter dan tab" className="space-y-4">
@@ -51,13 +93,10 @@ export default function FilterBar({
           <input
             id="cari-kecamatan"
             type="search"
-            value={filters.q}
+            value={teksCari}
             placeholder="Ketik nama kecamatan"
             className={controlClass}
-            onChange={(event) => {
-              set({ q: event.target.value });
-              setSaranTerbuka(true);
-            }}
+            onChange={(event) => handleTeksCari(event.target.value)}
             onFocus={() => setSaranTerbuka(true)}
             onBlur={() => setSaranTerbuka(false)}
             aria-autocomplete="list"
@@ -75,6 +114,9 @@ export default function FilterBar({
                     className="block w-full px-3 py-2 text-left text-hijauTua hover:bg-latarPucat focus:bg-latarPucat focus:outline-none"
                     onMouseDown={(event) => {
                       event.preventDefault();
+                      clearTimeout(timerRef.current);
+                      terakhirDikirimRef.current = item.nama;
+                      setTeksCari(item.nama);
                       set({ q: item.nama, kode: item.kode });
                       setSaranTerbuka(false);
                     }}
@@ -170,8 +212,8 @@ export default function FilterBar({
             <select
               id="filter-kategori"
               className={controlClass}
-              value={filters.kategoriGurem}
-              onChange={(event) => set({ kategoriGurem: event.target.value })}
+              value={filters.kategori_gurem}
+              onChange={(event) => set({ kategori_gurem: event.target.value })}
               disabled={!options}
             >
               <option value="">Semua kategori</option>
@@ -184,6 +226,18 @@ export default function FilterBar({
           </div>
         </div>
       </div>
+
+      {adaFilterAktif && (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={handleAturUlang}
+            className="rounded-lg bg-emas px-4 py-2 font-semibold text-hijauTua shadow-sm transition hover:bg-sorotan focus:outline-none focus-visible:ring-2 focus-visible:ring-hijauMenengah"
+          >
+            Atur ulang
+          </button>
+        </div>
+      )}
 
       {optionsError && (
         <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">

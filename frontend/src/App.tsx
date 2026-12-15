@@ -23,7 +23,7 @@ import {
 } from "./api";
 import ClusterStackCard from "./components/ClusterStackCard";
 import DominantDonutCard from "./components/DominantDonutCard";
-import FilterBar, { type TabAktif } from "./components/FilterBar";
+import FilterBar from "./components/FilterBar";
 import Footer from "./components/Footer";
 import Header from "./components/Header";
 import KabupatenStackCard from "./components/KabupatenStackCard";
@@ -32,19 +32,20 @@ import MethodFlow from "./components/MethodFlow";
 import StatCards from "./components/StatCards";
 import TemuanBanner from "./components/TemuanBanner";
 import { config } from "./config";
+import {
+  FILTER_AWAL,
+  filterKeQueryString,
+  keadaanDariQueryString,
+  type TabAktif,
+} from "./lib/filters";
 import { formatAngkaId } from "./lib/format";
 
-const FILTER_AWAL: FilterState = {
-  q: "",
-  kabupaten: "",
-  klaster: "",
-  kategoriGurem: "",
-  kode: "",
-};
-
 export default function App() {
-  const [filters, setFilters] = useState<FilterState>(FILTER_AWAL);
-  const [tabAktif, setTabAktif] = useState<TabAktif>("gambaran");
+  const [keadaanAwal] = useState(() =>
+    keadaanDariQueryString(window.location.search),
+  );
+  const [filters, setFilters] = useState<FilterState>(keadaanAwal.filters);
+  const [tabAktif, setTabAktif] = useState<TabAktif>(keadaanAwal.tab);
 
   const [opsi, setOpsi] = useState<FilterOpsi | null>(null);
   const [opsiError, setOpsiError] = useState<string | null>(null);
@@ -79,9 +80,20 @@ export default function App() {
   // Latar batas dimuat SEKALI tanpa filter lalu disimpan di memori.
   const [batas, setBatas] = useState<BatasFeatureCollection | null>(null);
 
+  // Sinkronkan filter+tab ke query string (replaceState: tanpa entri
+  // history baru per ketikan) agar tautan dapat dibagikan/dibuka ulang.
+  useEffect(() => {
+    const query = filterKeQueryString(filters, tabAktif);
+    const url = query
+      ? `${window.location.pathname}?${query}`
+      : window.location.pathname;
+    window.history.replaceState(null, "", url);
+  }, [filters, tabAktif]);
+
   useEffect(() => {
     let aktif = true;
-    getFilterOpsi()
+    const controller = new AbortController();
+    getFilterOpsi(controller.signal)
       .then((data) => {
         if (aktif) setOpsi(data);
       })
@@ -96,12 +108,14 @@ export default function App() {
       });
     return () => {
       aktif = false;
+      controller.abort();
     };
   }, []);
 
   useEffect(() => {
     let aktif = true;
-    getMetode()
+    const controller = new AbortController();
+    getMetode(controller.signal)
       .then((data) => {
         if (aktif) setMetode(data);
       })
@@ -119,13 +133,15 @@ export default function App() {
       });
     return () => {
       aktif = false;
+      controller.abort();
     };
   }, []);
 
   useEffect(() => {
     let aktif = true;
+    const controller = new AbortController();
     setRingkasanLoading(true);
-    getRingkasan(filters)
+    getRingkasan(filters, controller.signal)
       .then((data) => {
         if (aktif) {
           setRingkasan(data);
@@ -146,12 +162,14 @@ export default function App() {
       });
     return () => {
       aktif = false;
+      controller.abort();
     };
   }, [filters]);
 
   useEffect(() => {
     let aktif = true;
-    getBatas()
+    const controller = new AbortController();
+    getBatas(controller.signal)
       .then((data) => {
         if (aktif) setBatas(data);
       })
@@ -161,13 +179,15 @@ export default function App() {
       });
     return () => {
       aktif = false;
+      controller.abort();
     };
   }, []);
 
   useEffect(() => {
     let aktif = true;
+    const controller = new AbortController();
     setTitikLoading(true);
-    getKecamatan(filters)
+    getKecamatan(filters, controller.signal)
       .then((data) => {
         if (aktif) {
           setTitik(data);
@@ -186,14 +206,16 @@ export default function App() {
       });
     return () => {
       aktif = false;
+      controller.abort();
     };
   }, [filters]);
 
   // Profil diambil TANPA filter klaster, tetapi dengan filter lain.
   useEffect(() => {
     let aktif = true;
+    const controller = new AbortController();
     setProfilLoading(true);
-    getProfilKlaster(filters)
+    getProfilKlaster(filters, controller.signal)
       .then((data) => {
         if (aktif) {
           setProfil(data);
@@ -213,14 +235,16 @@ export default function App() {
       });
     return () => {
       aktif = false;
+      controller.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters.q, filters.kabupaten, filters.kategoriGurem, filters.kode]);
+  }, [filters.q, filters.kabupaten, filters.kategori_gurem, filters.kode]);
 
   useEffect(() => {
     let aktif = true;
+    const controller = new AbortController();
     setKomposisiLoading(true);
-    getKomposisiKabupaten(filters)
+    getKomposisiKabupaten(filters, controller.signal)
       .then((data) => {
         if (aktif) {
           setKomposisi(data);
@@ -239,13 +263,15 @@ export default function App() {
       });
     return () => {
       aktif = false;
+      controller.abort();
     };
   }, [filters]);
 
   useEffect(() => {
     let aktif = true;
+    const controller = new AbortController();
     setDominanLoading(true);
-    getSubsektorDominan(filters)
+    getSubsektorDominan(filters, controller.signal)
       .then((data) => {
         if (aktif) {
           setDominan(data);
@@ -264,13 +290,15 @@ export default function App() {
       });
     return () => {
       aktif = false;
+      controller.abort();
     };
   }, [filters]);
 
   useEffect(() => {
     let aktif = true;
+    const controller = new AbortController();
     setTemuanLoading(true);
-    getTemuan(filters)
+    getTemuan(filters, controller.signal)
       .then((data) => {
         if (aktif) {
           setTemuan(data);
@@ -289,6 +317,7 @@ export default function App() {
       });
     return () => {
       aktif = false;
+      controller.abort();
     };
   }, [filters]);
 
@@ -309,6 +338,10 @@ export default function App() {
     }));
   };
 
+  const handleReset = () => {
+    setFilters({ ...FILTER_AWAL });
+  };
+
   const handleSelectPoint = (point: TitikKecamatan) => {
     setFilters((current) => ({
       ...current,
@@ -316,6 +349,11 @@ export default function App() {
       q: point.nama,
     }));
   };
+
+  const keadaanKosong =
+    !ringkasanLoading &&
+    ringkasan !== null &&
+    ringkasan.jumlah_kecamatan === 0;
 
   const subjudulHeader = metode
     ? `${formatAngkaId(metode.jumlah_kecamatan)} kecamatan, ${formatAngkaId(
@@ -335,6 +373,7 @@ export default function App() {
         <FilterBar
           filters={filters}
           onChange={handleFilterChange}
+          onResetFilters={handleReset}
           options={opsi}
           optionsError={opsiError}
           tabAktif={tabAktif}
@@ -349,6 +388,21 @@ export default function App() {
               error={ringkasanError}
             />
             <MethodFlow data={metode} loading={metodeLoading} error={metodeError} />
+            {keadaanKosong ? (
+              <section className="rounded-3xl bg-white px-5 py-8 text-center shadow-sm">
+                <p className="text-lg font-semibold text-hijauTua">
+                  Tidak ada kecamatan yang cocok dengan filter
+                </p>
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="mt-4 rounded-lg bg-emas px-4 py-2 font-semibold text-hijauTua shadow-sm transition hover:bg-sorotan focus:outline-none focus-visible:ring-2 focus-visible:ring-hijauMenengah"
+                >
+                  Atur ulang
+                </button>
+              </section>
+            ) : (
+              <>
             <div className="grid items-start gap-4 lg:grid-cols-12">
               <div className="lg:col-span-7">
                 <MapCard
@@ -385,6 +439,8 @@ export default function App() {
               />
             </div>
             <TemuanBanner data={temuan} loading={temuanLoading} error={temuanError} />
+              </>
+            )}
             <Footer
               jumlahCluster={metode?.jumlah_cluster ?? null}
               namaPenyusun={config.namaPenyusun}

@@ -63,6 +63,7 @@ vi.mock("./api", () => ({
 describe("App (kerangka Tahap 4)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.history.replaceState(null, "", "/");
   });
 
   it("menampilkan judul dari konfigurasi dan subjudul dari API metode", async () => {
@@ -100,6 +101,55 @@ describe("App (kerangka Tahap 4)", () => {
     );
     await waitFor(() => expect(info).toHaveBeenCalled());
     info.mockRestore();
+  });
+
+  it("membaca filter dan tab dari URL awal (termasuk klaster 0)", async () => {
+    window.history.replaceState(null, "", "/?kabupaten=Simeulue&klaster=0&tab=jelajah");
+    render(<App />);
+    expect(
+      screen.getByRole("heading", { name: "Jelajah dan Bukti" }),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByLabelText("Kabupaten")).toHaveValue("Simeulue"),
+    );
+    expect(screen.getByLabelText("Pilih Klaster")).toHaveValue("0");
+  });
+
+  it("menulis filter ke URL dengan replaceState saat filter berubah", async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: /Lumbung Pangan/ }));
+    await waitFor(() =>
+      expect(window.location.search).toContain("klaster=0"),
+    );
+  });
+
+  it("membatalkan permintaan lama ketika filter berubah", async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: /Lumbung Pangan/ }));
+    await waitFor(() =>
+      expect(vi.mocked(api.getRingkasan).mock.calls.length).toBeGreaterThanOrEqual(2),
+    );
+    const sinyalPertama = vi.mocked(api.getRingkasan).mock.calls[0][1];
+    expect(sinyalPertama).toBeInstanceOf(AbortSignal);
+    expect(sinyalPertama?.aborted).toBe(true);
+  });
+
+  it("menampilkan keadaan kosong dengan tombol Atur ulang", async () => {
+    window.history.replaceState(null, "", "/?klaster=2");
+    vi.mocked(api.getRingkasan).mockResolvedValueOnce({
+      jumlah_kecamatan: 0,
+      jumlah_kabupaten: 0,
+      rata_rata_persen_gurem_pangan: 0,
+      total_usaha_tanaman_pangan: 0,
+    });
+    render(<App />);
+    expect(
+      await screen.findByText("Tidak ada kecamatan yang cocok dengan filter"),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: "Atur ulang" }).at(-1)!);
+    await waitFor(() =>
+      expect(vi.mocked(api.getRingkasan).mock.calls.at(-1)?.[0].klaster).toBe(""),
+    );
   });
 
   it("berpindah ke tab Jelajah dan Bukti lewat tombol Riset", async () => {
