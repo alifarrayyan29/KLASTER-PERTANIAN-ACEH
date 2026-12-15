@@ -79,6 +79,12 @@ def test_angka_acuan_ringkasan(client) -> None:
     assert satu["jumlah_kecamatan"] == 1
 
 
+def test_batas_header_cache(client) -> None:
+    response = client.get("/api/batas")
+    assert response.status_code == 200
+    assert "max-age=3600" in response.headers.get("cache-control", "")
+
+
 def test_filter_opsi(client) -> None:
     body = _get(client, "/api/filter-opsi")
     assert len(body["kabupaten"]) == 23

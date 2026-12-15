@@ -10,12 +10,14 @@ import {
 } from "recharts";
 
 import type { ProfilKlaster } from "../api";
+import ErrorBox from "./ErrorBox";
 import { URUTAN_SUBSEKTOR, WARNA_SUBSEKTOR } from "../constants";
 import { formatPersenId } from "../lib/format";
 import {
   labelSegmenTampil,
   ringkasanProfil,
   seriProfilKlaster,
+  warnaTeksBerkontras,
 } from "../lib/charts";
 
 interface ClusterStackCardProps {
@@ -23,6 +25,7 @@ interface ClusterStackCardProps {
   selectedKlaster: string;
   loading: boolean;
   error: string | null;
+  onRetry?: () => void;
 }
 
 interface LabelProps {
@@ -52,7 +55,7 @@ function SegLabel(props: LabelProps & { subsektor: string }) {
       textAnchor="middle"
       dominantBaseline="central"
       fontSize={11}
-      fill={subsektor === "Perkebunan" ? "white" : WARNA_SUBSEKTOR["Perkebunan"]}
+      fill={warnaTeksBerkontras(WARNA_SUBSEKTOR[subsektor])}
     >
       {formatPersenId(nilaiSegmen)}
     </text>
@@ -64,6 +67,7 @@ export default function ClusterStackCard({
   selectedKlaster,
   loading,
   error,
+  onRetry,
 }: ClusterStackCardProps) {
   const rows = seriProfilKlaster(profil);
   const kosong = profil.filter((item) => item.jumlah_kecamatan === 0);
@@ -71,17 +75,13 @@ export default function ClusterStackCard({
   return (
     <section
       aria-label="Apa yang diusahakan tiap klaster"
-      className="rounded-3xl bg-white p-4 shadow-sm sm:p-5"
+      className="min-w-0 rounded-3xl bg-white p-4 shadow-sm sm:p-5"
     >
       <h2 className="text-lg font-bold text-hijauTua">
         Apa yang diusahakan tiap klaster? (100%)
       </h2>
 
-      {error && (
-        <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
-          {error}
-        </p>
-      )}
+      {error && <ErrorBox message={error} onRetry={onRetry} className="mt-3" />}
 
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1" aria-hidden="true">
         {URUTAN_SUBSEKTOR.map((nama) => (

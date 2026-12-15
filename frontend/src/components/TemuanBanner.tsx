@@ -1,4 +1,5 @@
 import type { Temuan } from "../api";
+import ErrorBox from "./ErrorBox";
 import { WARNA_SOROTAN } from "../constants";
 import { bagianTemuan } from "../lib/temuan";
 
@@ -6,9 +7,10 @@ interface TemuanBannerProps {
   data: Temuan | null;
   loading: boolean;
   error: string | null;
+  onRetry?: () => void;
 }
 
-export default function TemuanBanner({ data, loading, error }: TemuanBannerProps) {
+export default function TemuanBanner({ data, loading, error, onRetry }: TemuanBannerProps) {
   return (
     <section
       aria-label="Temuan utama"
@@ -17,11 +19,7 @@ export default function TemuanBanner({ data, loading, error }: TemuanBannerProps
       <p className="text-xs font-bold uppercase tracking-[0.18em] text-emas">
         Temuan Utama
       </p>
-      {error && (
-        <p role="alert" className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
-          {error}
-        </p>
-      )}
+      {error && <ErrorBox message={error} onRetry={onRetry} className="mt-2" />}
       {loading && !data ? (
         <p className="mt-2 text-lg text-white/80">Memuat temuan…</p>
       ) : data ? (

@@ -20,6 +20,17 @@ app.add_middleware(
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 
+@app.middleware("http")
+async def cache_batas_statis(request: Request, call_next):
+    """GeoJSON batas tidak berubah antar permintaan: beri header cache."""
+    response = await call_next(request)
+    if request.url.path == "/api/batas" and request.method == "GET":
+        response.headers["Cache-Control"] = (
+            "public, max-age=3600, stale-while-revalidate=86400"
+        )
+    return response
+
+
 def _pesan_validasi(error: dict) -> str:
     loc = error.get("loc", ())
     field = str(loc[-1]) if loc else ""

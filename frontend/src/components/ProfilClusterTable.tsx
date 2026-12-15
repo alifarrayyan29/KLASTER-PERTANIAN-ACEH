@@ -1,4 +1,5 @@
 import type { ProfilKlaster } from "../api";
+import ErrorBox from "./ErrorBox";
 import { URUTAN_SUBSEKTOR, WARNA_KLASTER } from "../constants";
 import { formatAngkaId, formatPersenId } from "../lib/format";
 
@@ -6,12 +7,14 @@ interface ProfilClusterTableProps {
   profil: ProfilKlaster[];
   loading: boolean;
   error: string | null;
+  onRetry?: () => void;
 }
 
 export default function ProfilClusterTable({
   profil,
   loading,
   error,
+  onRetry,
 }: ProfilClusterTableProps) {
   const rows = [...profil].sort(
     (a, b) => a.nomor_cluster - b.nomor_cluster,
@@ -23,11 +26,7 @@ export default function ProfilClusterTable({
       className="rounded-3xl bg-white p-4 shadow-sm sm:p-5"
     >
       <h2 className="text-lg font-bold text-hijauTua">Profil Klaster</h2>
-      {error && (
-        <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
-          {error}
-        </p>
-      )}
+      {error && <ErrorBox message={error} onRetry={onRetry} className="mt-3" />}
       {loading && profil.length === 0 ? (
         <p className="py-6 text-hijauMenengah">Memuat profil klaster…</p>
       ) : (

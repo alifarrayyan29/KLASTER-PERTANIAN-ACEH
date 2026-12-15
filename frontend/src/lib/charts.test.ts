@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
 
 import type { KomposisiKabupaten, ProfilKlaster } from "../api";
-import { URUTAN_SUBSEKTOR } from "../constants";
+import {
+  URUTAN_SUBSEKTOR,
+  WARNA_SUBSEKTOR,
+  WARNA_TEKS_TERANG,
+} from "../constants";
 import {
   labelDonatTampil,
   labelSegmenTampil,
   seriKomposisiKabupaten,
   seriProfilKlaster,
+  warnaTeksBerkontras,
 } from "./charts";
 
 const profilTiruan: ProfilKlaster[] = [
@@ -79,6 +84,20 @@ describe("seriKomposisiKabupaten", () => {
       { nama: "Aceh Utara", "Klaster 0": 17, "Klaster 1": 9, "Klaster 2": 0, "Klaster 3": 1 },
       { nama: "Lainnya", "Klaster 0": 16, "Klaster 1": 48, "Klaster 2": 58, "Klaster 3": 20 },
     ]);
+  });
+});
+
+describe("warna teks berkontras", () => {
+  it("memilih teks gelap di atas segmen terang dan terang di atas segmen gelap", () => {
+    expect(warnaTeksBerkontras(WARNA_SUBSEKTOR["Tanaman Pangan"])).toBe(
+      WARNA_SUBSEKTOR["Perkebunan"],
+    );
+    expect(warnaTeksBerkontras(WARNA_SUBSEKTOR["Perkebunan"])).toBe(
+      WARNA_TEKS_TERANG,
+    );
+    expect(warnaTeksBerkontras(WARNA_SUBSEKTOR["Peternakan"])).toBe(
+      WARNA_TEKS_TERANG,
+    );
   });
 });
 

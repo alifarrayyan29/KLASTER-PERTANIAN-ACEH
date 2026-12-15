@@ -10,15 +10,20 @@ import {
 } from "recharts";
 
 import type { KomposisiKabupaten, ProfilKlaster } from "../api";
+import ErrorBox from "./ErrorBox";
 import { WARNA_KLASTER } from "../constants";
 import { formatAngkaId } from "../lib/format";
-import { seriKomposisiKabupaten } from "../lib/charts";
+import {
+  seriKomposisiKabupaten,
+  warnaTeksBerkontras,
+} from "../lib/charts";
 
 interface KabupatenStackCardProps {
   data: KomposisiKabupaten[];
   profil: ProfilKlaster[];
   loading: boolean;
   error: string | null;
+  onRetry?: () => void;
 }
 
 interface LabelProps {
@@ -30,8 +35,8 @@ interface LabelProps {
   payload?: Record<string, unknown>;
 }
 
-function SegLabel(props: LabelProps & { kunci: string }) {
-  const { x = 0, y = 0, width = 0, height = 0, value, kunci, payload } = props;
+function SegLabel(props: LabelProps & { kunci: string; indeks: number }) {
+  const { x = 0, y = 0, width = 0, height = 0, value, kunci, indeks, payload } = props;
   const X = Number(x);
   const Y = Number(y);
   const W = Number(width);
@@ -46,7 +51,7 @@ function SegLabel(props: LabelProps & { kunci: string }) {
       textAnchor="middle"
       dominantBaseline="central"
       fontSize={11}
-      fill="white"
+      fill={warnaTeksBerkontras(WARNA_KLASTER[indeks])}
     >
       {formatAngkaId(nilai)}
     </text>
@@ -60,6 +65,7 @@ export default function KabupatenStackCard({
   profil,
   loading,
   error,
+  onRetry,
 }: KabupatenStackCardProps) {
   const rows = seriKomposisiKabupaten(data);
   const namaKlaster = [...profil]
@@ -76,17 +82,13 @@ export default function KabupatenStackCard({
   return (
     <section
       aria-label="Komposisi klaster kecamatan menurut kabupaten/kota"
-      className="rounded-3xl bg-white p-4 shadow-sm sm:p-5"
+      className="min-w-0 rounded-3xl bg-white p-4 shadow-sm sm:p-5"
     >
       <h2 className="text-lg font-bold text-hijauTua">
         Komposisi Klaster Kecamatan Menurut Kabupaten/Kota
       </h2>
 
-      {error && (
-        <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
-          {error}
-        </p>
-      )}
+      {error && <ErrorBox message={error} onRetry={onRetry} className="mt-3" />}
 
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1" aria-hidden="true">
         {namaKlaster.map((nama, i) => (
@@ -127,7 +129,7 @@ export default function KabupatenStackCard({
                   <LabelList
                     dataKey={key}
                     content={(props: LabelProps) => (
-                      <SegLabel {...props} kunci={key} />
+                      <SegLabel {...props} kunci={key} indeks={i} />
                     )}
                   />
                   {rows.map((row) => (

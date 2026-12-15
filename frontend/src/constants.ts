@@ -29,6 +29,7 @@ export const WARNA_SUBSEKTOR: Record<string, string> = {
 };
 
 export const WARNA_SOROTAN = "#FFE066";
+export const WARNA_TEKS_TERANG = "#FFFFFF";
 
 /** Warna ilustrasi header (sumber tunggal agar tidak ada hex tersebar). */
 export const WARNA_EMAS_AKSEN = "#F4C430";

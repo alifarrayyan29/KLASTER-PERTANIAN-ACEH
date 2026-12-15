@@ -3,7 +3,34 @@ import type {
   ProfilKlaster,
   SubsektorDominan,
 } from "../api";
-import { URUTAN_SUBSEKTOR } from "../constants";
+import {
+  URUTAN_SUBSEKTOR,
+  WARNA_SUBSEKTOR,
+  WARNA_TEKS_TERANG,
+} from "../constants";
+
+/** Warna teks gelap untuk label di atas segmen terang (dari konstanta). */
+const WARNA_TEKS_GELAP = WARNA_SUBSEKTOR["Perkebunan"];
+
+function luminansiRelatif(hex: string): number {
+  const kanalin = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const lin = kanalin.map((c) =>
+    c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4,
+  );
+  return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+}
+
+/** Pilih teks putih atau hijau tua — mana yang lebih kontras di atas warna segmen. */
+export function warnaTeksBerkontras(warnaLatar: string): string {
+  const kontras = (a: number, b: number) => {
+    const [terang, gelap] = a > b ? [a, b] : [b, a];
+    return (terang + 0.05) / (gelap + 0.05);
+  };
+  const latar = luminansiRelatif(warnaLatar);
+  const putih = kontras(latar, 1);
+  const gelap = kontras(latar, luminansiRelatif(WARNA_TEKS_GELAP));
+  return putih >= gelap ? WARNA_TEKS_TERANG : WARNA_TEKS_GELAP;
+}
 import { formatPersenId } from "./format";
 
 export interface BarisProfilKlaster {

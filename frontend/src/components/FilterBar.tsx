@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { FilterOpsi } from "../api";
+import ErrorBox from "./ErrorBox";
 import {
   filterAktif,
   type FilterState,
@@ -11,6 +12,7 @@ interface FilterBarProps {
   filters: FilterState;
   onChange: (filters: FilterState) => void;
   onResetFilters: () => void;
+  onRetryOptions?: () => void;
   options: FilterOpsi | null;
   optionsError: string | null;
   tabAktif: TabAktif;
@@ -27,12 +29,14 @@ export default function FilterBar({
   filters,
   onChange,
   onResetFilters,
+  onRetryOptions,
   options,
   optionsError,
   tabAktif,
   onTabChange,
 }: FilterBarProps) {
   const [saranTerbuka, setSaranTerbuka] = useState(false);
+  const [sorotan, setSorotan] = useState(-1);
   const [teksCari, setTeksCari] = useState(filters.q);
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const terakhirDikirimRef = useRef(filters.q);
@@ -64,8 +68,18 @@ export default function FilterBar({
 
   const set = (patch: Partial<FilterState>) => onChange({ ...filters, ...patch });
 
+  const pilihSaran = (kode: string, nama: string) => {
+    clearTimeout(timerRef.current);
+    terakhirDikirimRef.current = nama;
+    setTeksCari(nama);
+    set({ q: nama, kode });
+    setSaranTerbuka(false);
+    setSorotan(-1);
+  };
+
   const handleTeksCari = (value: string) => {
     setTeksCari(value);
+    setSorotan(-1);
     setSaranTerbuka(true);
     clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => {
@@ -99,26 +113,52 @@ export default function FilterBar({
             onChange={(event) => handleTeksCari(event.target.value)}
             onFocus={() => setSaranTerbuka(true)}
             onBlur={() => setSaranTerbuka(false)}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowDown") {
+                event.preventDefault();
+                setSaranTerbuka(true);
+                setSorotan((i) => (saran.length ? Math.min(i + 1, saran.length - 1) : -1));
+              } else if (event.key === "ArrowUp") {
+                event.preventDefault();
+                setSaranTerbuka(true);
+                setSorotan((i) => (saran.length ? (i <= 0 ? saran.length - 1 : i - 1) : -1));
+              } else if (event.key === "Enter") {
+                if (saranTerbuka && sorotan >= 0 && saran[sorotan]) {
+                  event.preventDefault();
+                  pilihSaran(saran[sorotan].kode, saran[sorotan].nama);
+                }
+              } else if (event.key === "Escape") {
+                setSaranTerbuka(false);
+                setSorotan(-1);
+              }
+            }}
             aria-autocomplete="list"
+            aria-expanded={saranTerbuka && saran.length > 0}
+            aria-controls="saran-kecamatan"
+            aria-activedescendant={
+              sorotan >= 0 && saran[sorotan] ? `saran-${saran[sorotan].kode}` : undefined
+            }
             autoComplete="off"
           />
           {saranTerbuka && saran.length > 0 && (
             <ul
+              id="saran-kecamatan"
               className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-lg border-2 border-hijauMenengah bg-white shadow-lg"
               aria-label="Saran kecamatan"
             >
-              {saran.map((item) => (
+              {saran.map((item, index) => (
                 <li key={item.kode}>
                   <button
                     type="button"
-                    className="block w-full px-3 py-2 text-left text-hijauTua hover:bg-latarPucat focus:bg-latarPucat focus:outline-none"
+                    id={`saran-${item.kode}`}
+                    aria-selected={index === sorotan}
+                    className={`block w-full px-3 py-2 text-left text-hijauTua hover:bg-latarPucat focus:bg-latarPucat focus:outline-none ${
+                      index === sorotan ? "bg-latarPucat" : ""
+                    }`}
+                    onMouseEnter={() => setSorotan(index)}
                     onMouseDown={(event) => {
                       event.preventDefault();
-                      clearTimeout(timerRef.current);
-                      terakhirDikirimRef.current = item.nama;
-                      setTeksCari(item.nama);
-                      set({ q: item.nama, kode: item.kode });
-                      setSaranTerbuka(false);
+                      pilihSaran(item.kode, item.nama);
                     }}
                   >
                     <span className="font-semibold">{item.nama}</span>
@@ -240,9 +280,7 @@ export default function FilterBar({
       )}
 
       {optionsError && (
-        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
-          {optionsError}
-        </p>
+        <ErrorBox message={optionsError} onRetry={onRetryOptions} />
       )}
     </section>
   );

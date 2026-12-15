@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 import type { Ringkasan } from "../api";
 import StatCards from "./StatCards";
@@ -28,5 +28,19 @@ describe("StatCards", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Gagal menghubungi server.",
     );
+  });
+
+  it("tombol Coba lagi memanggil handler muat ulang", () => {
+    const onRetry = vi.fn();
+    render(
+      <StatCards
+        data={null}
+        loading={false}
+        error="Gagal menghubungi server."
+        onRetry={onRetry}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Coba lagi" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });

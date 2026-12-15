@@ -1,10 +1,12 @@
 import type { Metode } from "../api";
 import { formatAngkaId, formatDesimalId, formatPersenId } from "../lib/format";
+import ErrorBox from "./ErrorBox";
 
 interface MethodFlowProps {
   data: Metode | null;
   loading: boolean;
   error: string | null;
+  onRetry?: () => void;
 }
 
 /** Ikon-ikon garis sederhana (SVG buatan sendiri). */
@@ -63,7 +65,7 @@ function StepIcon({ kind }: { kind: number }) {
   }
 }
 
-export default function MethodFlow({ data, loading, error }: MethodFlowProps) {
+export default function MethodFlow({ data, loading, error, onRetry }: MethodFlowProps) {
   const langkah = data
     ? [
         {
@@ -105,12 +107,11 @@ export default function MethodFlow({ data, loading, error }: MethodFlowProps) {
           <p className="py-4 text-center text-hijauMenengah">Memuat alur metode…</p>
         )}
         {error && (
-          <p
-            role="alert"
-            className="mx-auto max-w-xl rounded-lg bg-red-50 px-3 py-2 text-center text-sm text-red-800"
-          >
-            {error}
-          </p>
+          <ErrorBox
+            message={error}
+            onRetry={onRetry}
+            className="mx-auto max-w-xl text-center"
+          />
         )}
 
         {data && (

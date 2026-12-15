@@ -88,11 +88,11 @@ describe("App (kerangka Tahap 4)", () => {
   it("meminta /api/batas hanya sekali walau filter berubah", async () => {
     render(<App />);
     await waitFor(() => expect(api.getBatas).toHaveBeenCalledTimes(1));
-    fireEvent.click(await screen.findByRole("button", { name: /Lumbung Pangan/ }));
+    fireEvent.change(screen.getByLabelText("Pilih Klaster"), {
+      target: { value: "0" },
+    });
     await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: /Lumbung Pangan/ }),
-      ).toHaveAttribute("aria-pressed", "true"),
+      expect(vi.mocked(api.getRingkasan).mock.calls.at(-1)?.[0].klaster).toBe("0"),
     );
     expect(api.getBatas).toHaveBeenCalledTimes(1);
   });

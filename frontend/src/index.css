@@ -6,3 +6,9 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Fokus keyboard selalu terlihat pada semua kontrol. */
+:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+}

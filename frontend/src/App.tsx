@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
 import {
   getBatas,
@@ -21,15 +21,17 @@ import {
   type Temuan,
   type TitikKecamatan,
 } from "./api";
-import ClusterStackCard from "./components/ClusterStackCard";
-import DominantDonutCard from "./components/DominantDonutCard";
+const ClusterStackCard = lazy(() => import("./components/ClusterStackCard"));
+const DominantDonutCard = lazy(() => import("./components/DominantDonutCard"));
 import EvidenceNotes from "./components/EvidenceNotes";
 import KecamatanTable from "./components/KecamatanTable";
 import FilterBar from "./components/FilterBar";
 import Footer from "./components/Footer";
 import Header from "./components/Header";
-import KabupatenStackCard from "./components/KabupatenStackCard";
-import MapCard from "./components/MapCard";
+const KabupatenStackCard = lazy(
+  () => import("./components/KabupatenStackCard"),
+);
+const MapCard = lazy(() => import("./components/MapCard"));
 import MethodFlow from "./components/MethodFlow";
 import ModelMetricsCard from "./components/ModelMetricsCard";
 import ProfilClusterTable from "./components/ProfilClusterTable";
@@ -83,6 +85,9 @@ export default function App() {
   const [temuanError, setTemuanError] = useState<string | null>(null);
   // Latar batas dimuat SEKALI tanpa filter lalu disimpan di memori.
   const [batas, setBatas] = useState<BatasFeatureCollection | null>(null);
+  const batasBerhasilRef = useRef(false);
+  const [muatUlang, setMuatUlang] = useState(0);
+  const cobaLagi = () => setMuatUlang((n) => n + 1);
 
   // Sinkronkan filter+tab ke query string (replaceState: tanpa entri
   // history baru per ketikan) agar tautan dapat dibagikan/dibuka ulang.
@@ -114,7 +119,7 @@ export default function App() {
       aktif = false;
       controller.abort();
     };
-  }, []);
+  }, [muatUlang]);
 
   useEffect(() => {
     let aktif = true;
@@ -139,7 +144,7 @@ export default function App() {
       aktif = false;
       controller.abort();
     };
-  }, []);
+  }, [muatUlang]);
 
   useEffect(() => {
     let aktif = true;
@@ -168,24 +173,31 @@ export default function App() {
       aktif = false;
       controller.abort();
     };
-  }, [filters]);
+  }, [filters, muatUlang]);
 
+  // GeoJSON batas hanya dimuat bila peta tampil (tab Gambaran), sekali
+  // berhasil lalu disimpan di memori; kegagalan tidak mengganggu titik.
   useEffect(() => {
+    if (tabAktif !== "gambaran" || batasBerhasilRef.current) return;
     let aktif = true;
     const controller = new AbortController();
     getBatas(controller.signal)
       .then((data) => {
-        if (aktif) setBatas(data);
+        if (aktif) {
+          batasBerhasilRef.current = true;
+          setBatas(data);
+        }
       })
       .catch((error: unknown) => {
-        // Latar gagal dimuat bukan galat yang mengganggu: titik tetap tampil.
-        console.info("Latar batas kecamatan tidak dimuat; peta tetap tampil.", error);
+        if (!controller.signal.aborted) {
+          console.info("Latar batas kecamatan tidak dimuat; peta tetap tampil.", error);
+        }
       });
     return () => {
       aktif = false;
       controller.abort();
     };
-  }, []);
+  }, [tabAktif, muatUlang]);
 
   useEffect(() => {
     let aktif = true;
@@ -212,7 +224,7 @@ export default function App() {
       aktif = false;
       controller.abort();
     };
-  }, [filters]);
+  }, [filters, muatUlang]);
 
   // Profil diambil TANPA filter klaster, tetapi dengan filter lain.
   useEffect(() => {
@@ -242,7 +254,7 @@ export default function App() {
       controller.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters.q, filters.kabupaten, filters.kategori_gurem, filters.kode]);
+  }, [filters.q, filters.kabupaten, filters.kategori_gurem, filters.kode, muatUlang]);
 
   useEffect(() => {
     let aktif = true;
@@ -269,7 +281,7 @@ export default function App() {
       aktif = false;
       controller.abort();
     };
-  }, [filters]);
+  }, [filters, muatUlang]);
 
   useEffect(() => {
     let aktif = true;
@@ -296,7 +308,7 @@ export default function App() {
       aktif = false;
       controller.abort();
     };
-  }, [filters]);
+  }, [filters, muatUlang]);
 
   useEffect(() => {
     let aktif = true;
@@ -323,7 +335,7 @@ export default function App() {
       aktif = false;
       controller.abort();
     };
-  }, [filters]);
+  }, [filters, muatUlang]);
 
   const handleFilterChange = (next: FilterState) => {
     // Mengetik manual pada kotak cari membatalkan kode titik terpilih,
@@ -359,6 +371,12 @@ export default function App() {
     ringkasan !== null &&
     ringkasan.jumlah_kecamatan === 0;
 
+  const muatFallback = (
+    <p className="rounded-3xl bg-white p-5 text-hijauMenengah shadow-sm">
+      Memuat komponen…
+    </p>
+  );
+
   const subjudulHeader = metode
     ? `${formatAngkaId(metode.jumlah_kecamatan)} kecamatan, ${formatAngkaId(
         metode.jumlah_cluster,
@@ -366,7 +384,7 @@ export default function App() {
     : "Memuat data…";
 
   return (
-    <div className="min-h-screen bg-latarPucat font-sans text-hijauTua">
+    <div className="min-h-screen overflow-x-clip bg-latarPucat font-sans text-hijauTua">
       <div className="mx-auto max-w-[1440px] space-y-5 px-4 py-5 lg:px-8">
         <Header
           title={config.appTitle}
@@ -378,6 +396,7 @@ export default function App() {
           filters={filters}
           onChange={handleFilterChange}
           onResetFilters={handleReset}
+          onRetryOptions={cobaLagi}
           options={opsi}
           optionsError={opsiError}
           tabAktif={tabAktif}
@@ -390,8 +409,14 @@ export default function App() {
               data={ringkasan}
               loading={ringkasanLoading}
               error={ringkasanError}
+              onRetry={cobaLagi}
             />
-            <MethodFlow data={metode} loading={metodeLoading} error={metodeError} />
+            <MethodFlow
+              data={metode}
+              loading={metodeLoading}
+              error={metodeError}
+              onRetry={cobaLagi}
+            />
             {keadaanKosong ? (
               <section className="rounded-3xl bg-white px-5 py-8 text-center shadow-sm">
                 <p className="text-lg font-semibold text-hijauTua">
@@ -407,42 +432,59 @@ export default function App() {
               </section>
             ) : (
               <>
-            <div className="grid items-start gap-4 lg:grid-cols-12">
-              <div className="lg:col-span-7">
-                <MapCard
-                  batas={batas}
-                  points={titik}
-                  profil={profil}
-                  selectedKlaster={filters.klaster}
-                  onSelectKlaster={handleSelectKlaster}
-                  onSelectPoint={handleSelectPoint}
-                  loading={titikLoading}
-                  error={titikError}
-                />
+            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+              <div className="min-w-0 lg:col-span-7">
+                <Suspense fallback={muatFallback}>
+                  <MapCard
+                    batas={batas}
+                    points={titik}
+                    profil={profil}
+                    selectedKlaster={filters.klaster}
+                    onSelectKlaster={handleSelectKlaster}
+                    onSelectPoint={handleSelectPoint}
+                    loading={titikLoading}
+                    error={titikError}
+                    onRetry={cobaLagi}
+                  />
+                </Suspense>
               </div>
-              <div className="lg:col-span-5">
-                <ClusterStackCard
-                  profil={profil}
-                  selectedKlaster={filters.klaster}
-                  loading={profilLoading}
-                  error={profilError}
-                />
+              <div className="min-w-0 lg:col-span-5">
+                <Suspense fallback={muatFallback}>
+                  <ClusterStackCard
+                    profil={profil}
+                    selectedKlaster={filters.klaster}
+                    loading={profilLoading}
+                    error={profilError}
+                    onRetry={cobaLagi}
+                  />
+                </Suspense>
               </div>
             </div>
-            <div className="grid items-start gap-4 lg:grid-cols-2">
-              <KabupatenStackCard
-                data={komposisi}
-                profil={profil}
-                loading={komposisiLoading}
-                error={komposisiError}
-              />
-              <DominantDonutCard
-                data={dominan}
-                loading={dominanLoading}
-                error={dominanError}
-              />
+            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+              <Suspense fallback={muatFallback}>
+                <KabupatenStackCard
+                  data={komposisi}
+                  profil={profil}
+                  loading={komposisiLoading}
+                  error={komposisiError}
+                  onRetry={cobaLagi}
+                />
+              </Suspense>
+              <Suspense fallback={muatFallback}>
+                <DominantDonutCard
+                  data={dominan}
+                  loading={dominanLoading}
+                  error={dominanError}
+                  onRetry={cobaLagi}
+                />
+              </Suspense>
             </div>
-            <TemuanBanner data={temuan} loading={temuanLoading} error={temuanError} />
+            <TemuanBanner
+              data={temuan}
+              loading={temuanLoading}
+              error={temuanError}
+              onRetry={cobaLagi}
+            />
               </>
             )}
             <Footer
@@ -465,11 +507,13 @@ export default function App() {
                 data={metode}
                 loading={metodeLoading}
                 error={metodeError}
+                onRetry={cobaLagi}
               />
               <ProfilClusterTable
                 profil={profil}
                 loading={profilLoading}
                 error={profilError}
+                onRetry={cobaLagi}
               />
             </div>
             <EvidenceNotes />

@@ -73,6 +73,26 @@ describe("FilterBar", () => {
     );
   });
 
+  it("navigasi keyboard: panah memilih saran, Enter menetapkan, Escape menutup", () => {
+    const { onChange } = renderBar();
+    const input = screen.getByLabelText("Cari Kecamatan");
+    fireEvent.change(input, { target: { value: "Sawang" } });
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    expect(input).toHaveAttribute("aria-activedescendant", "saran-1103010");
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    expect(input).toHaveAttribute("aria-activedescendant", "saran-1112031");
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({ q: "Sawang", kode: "1112031" }),
+    );
+
+    fireEvent.change(input, { target: { value: "Sawang" } });
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(
+      screen.queryByRole("button", { name: /Sawang.*Aceh Utara/ }),
+    ).toBeNull();
+  });
+
   it("tombol Atur ulang hanya tampil bila filter aktif dan memanggil handler", () => {
     const { onResetFilters } = renderBar(FILTER_AWAL);
     expect(screen.queryByRole("button", { name: "Atur ulang" })).toBeNull();

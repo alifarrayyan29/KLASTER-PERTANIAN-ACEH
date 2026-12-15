@@ -1,10 +1,12 @@
 import type { Metode } from "../api";
+import ErrorBox from "./ErrorBox";
 import { formatAngkaId, formatDesimalId, formatPersenId } from "../lib/format";
 
 interface ModelMetricsCardProps {
   data: Metode | null;
   loading: boolean;
   error: string | null;
+  onRetry?: () => void;
 }
 
 function formatTanggal(iso: string | null): string {
@@ -18,7 +20,7 @@ function formatTanggal(iso: string | null): string {
   }).format(tanggal);
 }
 
-export default function ModelMetricsCard({ data, loading, error }: ModelMetricsCardProps) {
+export default function ModelMetricsCard({ data, loading, error, onRetry }: ModelMetricsCardProps) {
   const item = (
     label: string,
     value: string,
@@ -38,11 +40,7 @@ export default function ModelMetricsCard({ data, loading, error }: ModelMetricsC
       className="rounded-3xl bg-white p-4 shadow-sm sm:p-5"
     >
       <h2 className="text-lg font-bold text-hijauTua">Metrik Model</h2>
-      {error && (
-        <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
-          {error}
-        </p>
-      )}
+      {error && <ErrorBox message={error} onRetry={onRetry} className="mt-3" />}
       {loading && !data ? (
         <p className="py-6 text-hijauMenengah">Memuat metrik model…</p>
       ) : data ? (

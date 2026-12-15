@@ -1,13 +1,15 @@
 import type { Ringkasan } from "../api";
+import ErrorBox from "./ErrorBox";
 import { formatAngkaId, formatPersenId } from "../lib/format";
 
 interface StatCardsProps {
   data: Ringkasan | null;
   loading: boolean;
   error: string | null;
+  onRetry?: () => void;
 }
 
-export default function StatCards({ data, loading, error }: StatCardsProps) {
+export default function StatCards({ data, loading, error, onRetry }: StatCardsProps) {
   const kartu = [
     {
       label: "Kecamatan",
@@ -29,14 +31,7 @@ export default function StatCards({ data, loading, error }: StatCardsProps) {
 
   return (
     <section aria-label="Kartu angka">
-      {error && (
-        <p
-          role="alert"
-          className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800"
-        >
-          {error}
-        </p>
-      )}
+      {error && <ErrorBox message={error} onRetry={onRetry} className="mb-3" />}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {kartu.map((item) => (
           <article

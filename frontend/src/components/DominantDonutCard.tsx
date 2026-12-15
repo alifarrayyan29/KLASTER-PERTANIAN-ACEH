@@ -1,14 +1,20 @@
 import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
 
 import type { SubsektorDominan } from "../api";
+import ErrorBox from "./ErrorBox";
 import { WARNA_SUBSEKTOR } from "../constants";
 import { formatAngkaId, formatPersenId } from "../lib/format";
-import { labelDonatTampil, ringkasanDominan } from "../lib/charts";
+import {
+  labelDonatTampil,
+  ringkasanDominan,
+  warnaTeksBerkontras,
+} from "../lib/charts";
 
 interface DominantDonutCardProps {
   data: SubsektorDominan[];
   loading: boolean;
   error: string | null;
+  onRetry?: () => void;
 }
 
 interface LabelProps {
@@ -28,27 +34,23 @@ function DonutLabel(props: LabelProps) {
   const x = cx + radius * Math.cos((-midAngle * Math.PI) / 180);
   const y = cy + radius * Math.sin((-midAngle * Math.PI) / 180);
   return (
-    <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize={12} fontWeight={700} fill={payload?.subsektor === "Perkebunan" ? "white" : WARNA_SUBSEKTOR["Perkebunan"]}>
+    <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize={12} fontWeight={700} fill={warnaTeksBerkontras(payload ? WARNA_SUBSEKTOR[payload.subsektor] : WARNA_SUBSEKTOR["Perkebunan"])}>
       {formatPersenId(persen)}
     </text>
   );
 }
 
-export default function DominantDonutCard({ data, loading, error }: DominantDonutCardProps) {
+export default function DominantDonutCard({ data, loading, error, onRetry }: DominantDonutCardProps) {
   const total = data.reduce((sum, item) => sum + item.jumlah_kecamatan, 0);
 
   return (
     <section
       aria-label="Subsektor yang paling dominan"
-      className="rounded-3xl bg-white p-4 shadow-sm sm:p-5"
+      className="min-w-0 rounded-3xl bg-white p-4 shadow-sm sm:p-5"
     >
       <h2 className="text-lg font-bold text-hijauTua">Subsektor yang paling dominan</h2>
 
-      {error && (
-        <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
-          {error}
-        </p>
-      )}
+      {error && <ErrorBox message={error} onRetry={onRetry} className="mt-3" />}
 
       {loading && data.length === 0 ? (
         <p className="py-10 text-center text-hijauMenengah">Memuat grafik…</p>

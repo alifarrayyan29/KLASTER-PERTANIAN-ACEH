@@ -16,6 +16,7 @@ import {
 import { formatAngkaId } from "../lib/format";
 import { radiusTitik, warnaKlaster } from "../lib/map";
 import ClusterList from "./ClusterList";
+import ErrorBox from "./ErrorBox";
 
 interface MapCardProps {
   batas: BatasFeatureCollection | null;
@@ -26,6 +27,7 @@ interface MapCardProps {
   onSelectPoint: (point: TitikKecamatan) => void;
   loading: boolean;
   error: string | null;
+  onRetry?: () => void;
 }
 
 const PUSAT_ACEH: [number, number] = [4.6, 96.8];
@@ -46,6 +48,7 @@ export default function MapCard({
   onSelectPoint,
   loading,
   error,
+  onRetry,
 }: MapCardProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -145,28 +148,21 @@ export default function MapCard({
   return (
     <section
       aria-label="Peta kecamatan"
-      className="rounded-3xl bg-white p-4 shadow-sm sm:p-5"
+      className="min-w-0 rounded-3xl bg-white p-4 shadow-sm sm:p-5"
     >
       <h2 className="text-lg font-bold text-hijauTua">
         Peta kecamatan: warna = klaster, ukuran = usaha
       </h2>
       <p className="text-sm text-hijauMenengah">Klik titik untuk memfilter</p>
 
-      {error && (
-        <p
-          role="alert"
-          className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800"
-        >
-          {error}
-        </p>
-      )}
+      {error && <ErrorBox message={error} onRetry={onRetry} className="mt-3" />}
 
-      <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div>
-          <div className="relative overflow-hidden rounded-xl bg-latarPucat">
+      <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="min-w-0">
+          <div className="relative min-w-0 overflow-hidden rounded-xl bg-latarPucat">
             <div
               ref={mapContainerRef}
-              className="z-0 h-[360px] w-full"
+              className="z-0 h-[320px] w-full lg:h-[360px]"
               role="img"
               aria-label="Peta titik kecamatan Aceh, warna menunjukkan klaster dan ukuran menunjukkan total usaha"
             />

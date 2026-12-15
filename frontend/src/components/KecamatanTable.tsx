@@ -8,6 +8,7 @@ import {
   type UrutanTabel,
 } from "../api";
 import { formatAngkaId, formatPersenId } from "../lib/format";
+import ErrorBox from "./ErrorBox";
 import { warnaKlaster } from "../lib/map";
 
 interface KecamatanTableProps {
@@ -42,6 +43,7 @@ export default function KecamatanTable({
   const [tabel, setTabel] = useState<TabelKecamatan | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [muatUlang, setMuatUlang] = useState(0);
 
   const namaKlaster = new Map(
     profil.map((item) => [item.nomor_cluster, item.nama_cluster]),
@@ -87,7 +89,7 @@ export default function KecamatanTable({
       aktif = false;
       controller.abort();
     };
-  }, [filters, cari, urut, arah, page]);
+  }, [filters, cari, urut, arah, page, muatUlang]);
 
   const handleUrut = (key: UrutanTabel) => {
     if (key === urut) {
@@ -134,9 +136,11 @@ export default function KecamatanTable({
       </div>
 
       {error && (
-        <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
-          {error}
-        </p>
+        <ErrorBox
+          message={error}
+          onRetry={() => setMuatUlang((n) => n + 1)}
+          className="mt-3"
+        />
       )}
 
       {kosongGlobal ? (
