@@ -35,6 +35,9 @@ def filter_params(
     kategori_gurem: Optional[str] = Query(
         None, description="Rendah, Sedang, atau Tinggi"
     ),
+    kode: Optional[str] = Query(
+        None, description="Kode kecamatan 7 digit (teks, cocok persis)"
+    ),
 ) -> FilterParams:
     if kategori_gurem is not None:
         cocok = [k for k in KATEGORI_GUREM if k.lower() == kategori_gurem.strip().lower()]
@@ -45,7 +48,11 @@ def filter_params(
             )
         kategori_gurem = cocok[0]
     return FilterParams(
-        q=q, kabupaten=kabupaten, klaster=klaster, kategori_gurem=kategori_gurem
+        q=q,
+        kabupaten=kabupaten,
+        klaster=klaster,
+        kategori_gurem=kategori_gurem,
+        kode=kode,
     )
 
 

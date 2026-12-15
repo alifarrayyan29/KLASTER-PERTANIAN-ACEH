@@ -221,6 +221,26 @@ def test_tabel_paginasi_urut_dan_cari(client) -> None:
     assert len(klaster3_page2["data"]) == 1
 
 
+def test_filter_kode_persis(client) -> None:
+    # Alafan (1101051) berada di Simeulue, klaster 2.
+    ringkasan = _get(client, "/api/ringkasan", kode="1101051")
+    assert ringkasan["jumlah_kecamatan"] == 1
+    titik = _get(client, "/api/kecamatan", kode="1101051")
+    assert len(titik) == 1
+    assert titik[0]["kode"] == "1101051"
+    assert len(_get(client, "/api/batas", kode="1101051")["features"]) == 1
+
+    tidak_ada = _get(client, "/api/ringkasan", kode="9999999")
+    assert tidak_ada["jumlah_kecamatan"] == 0
+    assert _get(client, "/api/kecamatan", kode="9999999") == []
+
+    # Kombinasi dengan filter lain tetap konsisten (AND).
+    assert _get(client, "/api/ringkasan", kode="1101051", klaster=2)["jumlah_kecamatan"] == 1
+    assert _get(client, "/api/ringkasan", kode="1101051", klaster=0)["jumlah_kecamatan"] == 0
+    assert _get(client, "/api/ringkasan", kode="1101051", kabupaten="Simeulue")["jumlah_kecamatan"] == 1
+    assert _get(client, "/api/ringkasan", kode="1101051", kabupaten="Aceh Utara")["jumlah_kecamatan"] == 0
+
+
 def test_filter_tidak_valid_422(client) -> None:
     response = client.get("/api/ringkasan", params={"klaster": 9})
     assert response.status_code == 422

@@ -31,6 +31,7 @@ class FilterParams:
     kabupaten: Optional[str] = None
     klaster: Optional[int] = None
     kategori_gurem: Optional[str] = None
+    kode: Optional[str] = None
 
 
 def kategori_dari_persen(persen: float) -> str:
@@ -148,6 +149,8 @@ def daftar_kecamatan(
     if filters.kategori_gurem:
         target = filters.kategori_gurem.strip().lower()
         rows = [r for r in rows if r["kategori_gurem"].lower() == target]
+    if filters.kode:
+        rows = [r for r in rows if r["kode"] == filters.kode.strip()]
     return rows
 
 
