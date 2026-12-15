@@ -1,0 +1,96 @@
+/**
+ * Klien API tipis. Alamat API dibaca dari VITE_API_BASE_URL
+ * (bawaan http://localhost:8000 untuk pengembangan lokal).
+ */
+
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000"
+).replace(/\/$/, "");
+
+export interface FilterState {
+  q: string;
+  kabupaten: string;
+  klaster: string;
+  kategoriGurem: string;
+}
+
+export interface OpsiKabupaten {
+  kode: string;
+  nama: string;
+}
+
+export interface OpsiKlaster {
+  nomor_cluster: number;
+  nama_cluster: string;
+  deskripsi: string;
+}
+
+export interface OpsiKecamatan {
+  kode: string;
+  nama: string;
+  kabupaten: string | null;
+}
+
+export interface FilterOpsi {
+  kabupaten: OpsiKabupaten[];
+  klaster: OpsiKlaster[];
+  kategori_gurem: string[];
+  kecamatan: OpsiKecamatan[];
+}
+
+export interface Ringkasan {
+  jumlah_kecamatan: number;
+  jumlah_kabupaten: number;
+  rata_rata_persen_gurem_pangan: number;
+  total_usaha_tanaman_pangan: number;
+}
+
+export interface Metode {
+  tahun: number;
+  algoritma: string;
+  variansi_pca: number;
+  persen_variansi_pca: number;
+  silhouette: number;
+  jumlah_cluster: number;
+  jumlah_komponen_pca: number;
+  jumlah_kecamatan: number;
+  jumlah_indikator: number;
+  tanggal_proses: string | null;
+  status: string;
+}
+
+function queryFilters(filters: FilterState): URLSearchParams {
+  const params = new URLSearchParams();
+  if (filters.q.trim()) params.set("q", filters.q.trim());
+  if (filters.kabupaten) params.set("kabupaten", filters.kabupaten);
+  if (filters.klaster !== "") params.set("klaster", filters.klaster);
+  if (filters.kategoriGurem) params.set("kategori_gurem", filters.kategoriGurem);
+  return params;
+}
+
+async function fetchJson<T>(path: string, filters?: FilterState): Promise<T> {
+  const query = filters ? queryFilters(filters).toString() : "";
+  const url = `${API_BASE_URL}${path}${query ? `?${query}` : ""}`;
+  let response: Response;
+  try {
+    response = await fetch(url);
+  } catch {
+    throw new Error(`Gagal menghubungi server (${path}).`);
+  }
+  if (!response.ok) {
+    throw new Error(`Permintaan ${path} gagal (${response.status}).`);
+  }
+  return (await response.json()) as T;
+}
+
+export function getFilterOpsi(): Promise<FilterOpsi> {
+  return fetchJson<FilterOpsi>("/api/filter-opsi");
+}
+
+export function getRingkasan(filters: FilterState): Promise<Ringkasan> {
+  return fetchJson<Ringkasan>("/api/ringkasan", filters);
+}
+
+export function getMetode(): Promise<Metode> {
+  return fetchJson<Metode>("/api/metode");
+}
