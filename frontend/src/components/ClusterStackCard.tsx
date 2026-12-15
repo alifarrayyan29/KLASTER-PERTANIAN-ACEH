@@ -104,12 +104,12 @@ export default function ClusterStackCard({
           className="mt-2"
         >
           <ResponsiveContainer width="100%" height={250}>
-            <BarChart data={rows} layout="vertical" margin={{ left: 8, right: 12, top: 8, bottom: 0 }}>
+            <BarChart data={rows} layout="vertical" stackOffset="expand" margin={{ left: 8, right: 12, top: 8, bottom: 0 }}>
               <XAxis
                 type="number"
-                domain={[0, 100]}
-                ticks={[0, 25, 50, 75, 100]}
-                tickFormatter={(value: number) => `${value}%`}
+                domain={[0, 1]}
+                ticks={[0, 0.25, 0.5, 0.75, 1]}
+                tickFormatter={(value: number | string) => `${Number(value) * 100}%`}
                 tick={{ fontSize: 12 }}
               />
               <YAxis type="category" dataKey="nama" width={86} tick={{ fontSize: 12 }} />

@@ -14,9 +14,10 @@ export interface BarisProfilKlaster {
 }
 
 /**
- * Ubah respons profil klaster menjadi seri bar bertumpuk 100%.
+ * Ubah respons profil klaster menjadi seri bar bertumpuk.
  * Urutan baris mengikuti nomor klaster; urutan subsektor mengikuti
- * URUTAN_SUBSEKTOR; nilai dinormalkan agar tiap baris berjumlah 100.
+ * URUTAN_SUBSEKTOR; nilai API ditampilkan apa adanya (tidak dinormalkan
+ * ulang di frontend — Recharts menskalakan bar ke 100% saat menggambar).
  */
 export function seriProfilKlaster(
   profil: ProfilKlaster[],
@@ -24,17 +25,13 @@ export function seriProfilKlaster(
   return [...profil]
     .sort((a, b) => a.nomor_cluster - b.nomor_cluster)
     .map((item) => {
-      const mentah = URUTAN_SUBSEKTOR.map(
-        (nama) => item.komposisi_usaha_persen[nama] ?? 0,
-      );
-      const total = mentah.reduce((sum, v) => sum + v, 0);
       const row: BarisProfilKlaster = {
         nama: `Klaster ${item.nomor_cluster}`,
         nomor_cluster: item.nomor_cluster,
         kosong: item.jumlah_kecamatan === 0,
       };
-      URUTAN_SUBSEKTOR.forEach((nama, i) => {
-        row[nama] = total > 0 ? (mentah[i] / total) * 100 : 0;
+      URUTAN_SUBSEKTOR.forEach((nama) => {
+        row[nama] = item.komposisi_usaha_persen[nama] ?? 0;
       });
       return row;
     });

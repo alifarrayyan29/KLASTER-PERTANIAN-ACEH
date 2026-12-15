@@ -53,15 +53,13 @@ describe("seriProfilKlaster", () => {
       .toEqual([...URUTAN_SUBSEKTOR]);
   });
 
-  it("menormalkan persen tiap baris hingga berjumlah 100", () => {
-    for (const row of seriProfilKlaster(profilTiruan)) {
-      if (row.kosong) continue;
-      const total = URUTAN_SUBSEKTOR.reduce(
-        (sum, nama) => sum + (row[nama] as number),
-        0,
-      );
-      expect(total).toBeCloseTo(100, 6);
-    }
+  it("menampilkan nilai API apa adanya tanpa normalisasi ulang", () => {
+    const rows = seriProfilKlaster(profilTiruan);
+    expect(rows[0]["Tanaman Pangan"]).toBe(50.5);
+    expect(rows[0].Hortikultura).toBe(10.4);
+    expect(rows[0].Perkebunan).toBe(24.7);
+    expect(rows[1]["Tanaman Pangan"]).toBe(18.2);
+    expect(rows[1].Perkebunan).toBe(47.0);
   });
 
   it("menandai klaster tanpa kecamatan sebagai kosong", () => {
