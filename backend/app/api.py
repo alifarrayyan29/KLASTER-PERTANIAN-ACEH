@@ -18,8 +18,10 @@ from app.services import (
     KATEGORI_GUREM,
     FilterParams,
     daftar_kecamatan,
+    daftar_tahun_terbit,
     format_persen_id,
     proses_terbaru,
+    proses_terbit_untuk_tahun,
     ref_cluster_list,
 )
 
@@ -38,6 +40,12 @@ def filter_params(
     kode: Optional[str] = Query(
         None, description="Kode kecamatan 7 digit (teks, cocok persis)"
     ),
+    tahun: Optional[int] = Query(
+        None,
+        ge=1900,
+        le=2100,
+        description="Tahun proses klaster terbit; kosong = tahun terbit terbaru",
+    ),
 ) -> FilterParams:
     if kategori_gurem is not None:
         cocok = [k for k in KATEGORI_GUREM if k.lower() == kategori_gurem.strip().lower()]
@@ -53,6 +61,7 @@ def filter_params(
         klaster=klaster,
         kategori_gurem=kategori_gurem,
         kode=kode,
+        tahun=tahun,
     )
 
 
@@ -60,10 +69,48 @@ def _round2(value: float) -> float:
     return round(float(value), 2)
 
 
+def proses_dipilih(
+    session: Session = Depends(get_db),
+    filters: FilterParams = Depends(filter_params),
+) -> Optional[ProsesCluster]:
+    """Proses terbit yang dipakai satu permintaan.
+
+    Tanpa ``tahun`` dipakai proses terbit terbaru; ``tahun`` eksplisit yang
+    belum punya proses terbit menghasilkan 404 terstruktur, bukan data kosong.
+    """
+    if filters.tahun is None:
+        return proses_terbaru(session)
+    proses = proses_terbit_untuk_tahun(session, filters.tahun)
+    if proses is None:
+        raise HTTPException(
+            status_code=404,
+            detail={
+                "kode": "tahun_tidak_tersedia",
+                "tahun": filters.tahun,
+                "pesan": (
+                    f"Tahun {filters.tahun} belum memiliki proses klaster "
+                    "berstatus terbit"
+                ),
+            },
+        )
+    return proses
+
+
+@router.get("/tahun")
+def tahun(session: Session = Depends(get_db)):
+    """Daftar tahun berstatus terbit dan tahun bawaan dashboard."""
+    daftar = daftar_tahun_terbit(session)
+    return {
+        "daftar_tahun": daftar,
+        "tahun_bawaan": daftar[-1] if daftar else None,
+    }
+
+
 @router.get("/filter-opsi")
 def filter_opsi(
     session: Session = Depends(get_db),
     filters: FilterParams = Depends(filter_params),
+    proses: Optional[ProsesCluster] = Depends(proses_dipilih),
 ):
     kabupaten_rows = (
         session.query(Wilayah)
@@ -71,12 +118,12 @@ def filter_opsi(
         .order_by(Wilayah.nama_wilayah)
         .all()
     )
-    rows = daftar_kecamatan(session, filters)
+    rows = daftar_kecamatan(session, filters, proses=proses)
     return {
         "kabupaten": [
             {"kode": w.kode_wilayah, "nama": w.nama_wilayah} for w in kabupaten_rows
         ],
-        "klaster": ref_cluster_list(session),
+        "klaster": ref_cluster_list(session, proses=proses),
         "kategori_gurem": KATEGORI_GUREM,
         "kecamatan": [
             {"kode": r["kode"], "nama": r["nama"], "kabupaten": r["kabupaten"]}
@@ -89,8 +136,9 @@ def filter_opsi(
 def ringkasan(
     session: Session = Depends(get_db),
     filters: FilterParams = Depends(filter_params),
+    proses: Optional[ProsesCluster] = Depends(proses_dipilih),
 ):
-    rows = daftar_kecamatan(session, filters)
+    rows = daftar_kecamatan(session, filters, proses=proses)
     rata = (
         sum(r["persen_gurem_pangan"] for r in rows) / len(rows) if rows else 0.0
     )
@@ -120,20 +168,28 @@ def _row_public(r: dict) -> dict:
 def kecamatan(
     session: Session = Depends(get_db),
     filters: FilterParams = Depends(filter_params),
+    proses: Optional[ProsesCluster] = Depends(proses_dipilih),
 ):
-    return [_row_public(r) for r in daftar_kecamatan(session, filters)]
+    return [
+        _row_public(r)
+        for r in daftar_kecamatan(session, filters, proses=proses)
+    ]
 
 
 @router.get("/batas")
 def batas(
     session: Session = Depends(get_db),
     filters: FilterParams = Depends(filter_params),
+    proses: Optional[ProsesCluster] = Depends(proses_dipilih),
 ):
     nama_klaster = {
-        ref["nomor_cluster"]: ref["nama_cluster"] for ref in ref_cluster_list(session)
+        ref["nomor_cluster"]: ref["nama_cluster"]
+        for ref in ref_cluster_list(session, proses=proses)
     }
     features = []
-    for r in daftar_kecamatan(session, filters, include_batas=True):
+    for r in daftar_kecamatan(
+        session, filters, include_batas=True, proses=proses
+    ):
         features.append(
             {
                 "type": "Feature",
@@ -154,8 +210,9 @@ def batas(
 def profil_klaster(
     session: Session = Depends(get_db),
     filters: FilterParams = Depends(filter_params),
+    proses: Optional[ProsesCluster] = Depends(proses_dipilih),
 ):
-    rows = daftar_kecamatan(session, filters)
+    rows = daftar_kecamatan(session, filters, proses=proses)
     subsektor_names = [
         row.nama_subsektor
         for row in session.query(JenisSubsektor)
@@ -163,7 +220,7 @@ def profil_klaster(
         .all()
     ]
     result = []
-    for ref in ref_cluster_list(session):
+    for ref in ref_cluster_list(session, proses=proses):
         members = [r for r in rows if r["klaster"] == ref["nomor_cluster"]]
         total = sum(r["total_usaha"] for r in members)
         komposisi = {}
@@ -191,8 +248,9 @@ def profil_klaster(
 def komposisi_kabupaten(
     session: Session = Depends(get_db),
     filters: FilterParams = Depends(filter_params),
+    proses: Optional[ProsesCluster] = Depends(proses_dipilih),
 ):
-    rows = daftar_kecamatan(session, filters)
+    rows = daftar_kecamatan(session, filters, proses=proses)
     per_kabupaten: dict[str, Counter] = defaultdict(Counter)
     for r in rows:
         if r["klaster"] is not None and r["kabupaten"]:
@@ -222,8 +280,9 @@ def komposisi_kabupaten(
 def subsektor_dominan(
     session: Session = Depends(get_db),
     filters: FilterParams = Depends(filter_params),
+    proses: Optional[ProsesCluster] = Depends(proses_dipilih),
 ):
-    rows = daftar_kecamatan(session, filters)
+    rows = daftar_kecamatan(session, filters, proses=proses)
     counter = Counter(r["subsektor_dominan"] for r in rows if r["subsektor_dominan"])
     names = [
         row.nama_subsektor
@@ -245,16 +304,22 @@ def subsektor_dominan(
 def temuan(
     session: Session = Depends(get_db),
     filters: FilterParams = Depends(filter_params),
+    proses: Optional[ProsesCluster] = Depends(proses_dipilih),
 ):
     if filters.klaster is None:
         return {
             "klaster": None,
             "teks": "Pilih satu klaster untuk melihat temuan utamanya.",
         }
-    refs = {r["nomor_cluster"]: r for r in ref_cluster_list(session)}
+    refs = {
+        r["nomor_cluster"]: r
+        for r in ref_cluster_list(session, proses=proses)
+    }
     ref = refs.get(filters.klaster, {})
-    rows = daftar_kecamatan(session, filters)
-    semua = daftar_kecamatan(session, FilterParams())
+    rows = daftar_kecamatan(session, filters, proses=proses)
+    semua = daftar_kecamatan(
+        session, FilterParams(tahun=filters.tahun), proses=proses
+    )
     y = (
         sum(r["persen_gurem_pangan"] for r in semua) / len(semua) if semua else 0.0
     )
@@ -300,9 +365,9 @@ def temuan(
 def metode(
     session: Session = Depends(get_db),
     filters: FilterParams = Depends(filter_params),
+    proses: Optional[ProsesCluster] = Depends(proses_dipilih),
 ):
-    proses = proses_terbaru(session)
-    rows = daftar_kecamatan(session, filters)
+    rows = daftar_kecamatan(session, filters, proses=proses)
     jumlah_subsektor = session.query(JenisSubsektor).count()
     if proses is None:
         return {
@@ -339,6 +404,7 @@ def metode(
 def kecamatan_tabel(
     session: Session = Depends(get_db),
     filters: FilterParams = Depends(filter_params),
+    proses: Optional[ProsesCluster] = Depends(proses_dipilih),
     cari: Optional[str] = Query(None, description="Cari nama kecamatan/kabupaten"),
     urut: Literal[
         "nama", "kabupaten", "klaster", "total_usaha", "persen_gurem_pangan", "kategori_gurem"
@@ -347,7 +413,7 @@ def kecamatan_tabel(
     page: int = Query(1, ge=1, description="Halaman (1-based)"),
     per_halaman: int = Query(20, ge=1, le=100, description="Baris per halaman"),
 ):
-    rows = daftar_kecamatan(session, filters)
+    rows = daftar_kecamatan(session, filters, proses=proses)
     if cari:
         needle = cari.strip().lower()
         rows = [

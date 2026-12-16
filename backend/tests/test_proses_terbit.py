@@ -114,7 +114,7 @@ def test_tanpa_proses_terbit_respons_kosong_terstruktur(seeded_client) -> None:
     opsi = client.get("/api/filter-opsi")
     assert opsi.status_code == 200
     assert opsi.json()["klaster"] == []
-    assert len(opsi.json()["kecamatan"]) == 290
+    assert opsi.json()["kecamatan"] == []
 
     profil = client.get("/api/profil-klaster")
     assert profil.status_code == 200
@@ -126,25 +126,20 @@ def test_tanpa_proses_terbit_respons_kosong_terstruktur(seeded_client) -> None:
 
     titik = client.get("/api/kecamatan")
     assert titik.status_code == 200
-    assert len(titik.json()) == 290
-    assert all(row["klaster"] is None for row in titik.json())
+    assert titik.json() == []
 
     batas = client.get("/api/batas")
     assert batas.status_code == 200
     assert batas.json()["type"] == "FeatureCollection"
-    assert len(batas.json()["features"]) == 290
-    assert all(
-        feature["properties"]["klaster"] is None
-        for feature in batas.json()["features"]
-    )
+    assert batas.json()["features"] == []
 
     ringkasan = client.get("/api/ringkasan")
     assert ringkasan.status_code == 200
-    assert ringkasan.json()["jumlah_kecamatan"] == 290
+    assert ringkasan.json()["jumlah_kecamatan"] == 0
 
     tabel = client.get("/api/kecamatan/tabel")
     assert tabel.status_code == 200
-    assert tabel.json()["total"] == 290
+    assert tabel.json()["total"] == 0
 
     for path in ("/api/temuan", "/api/temuan?klaster=0", "/api/subsektor-dominan"):
         response = client.get(path)

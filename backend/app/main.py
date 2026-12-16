@@ -63,6 +63,7 @@ def _pesan_validasi(error: dict) -> str:
         ),
         "arah": "Nilai arah harus asc atau desc",
         "kategori_gurem": "Nilai kategori_gurem harus Rendah, Sedang, atau Tinggi",
+        "tahun": "Nilai tahun harus bilangan bulat 1900 sampai 2100",
     }
     if field in messages:
         return messages[field]

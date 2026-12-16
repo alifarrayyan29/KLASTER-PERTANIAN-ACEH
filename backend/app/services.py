@@ -32,6 +32,7 @@ class FilterParams:
     klaster: Optional[int] = None
     kategori_gurem: Optional[str] = None
     kode: Optional[str] = None
+    tahun: Optional[int] = None
 
 
 def kategori_dari_persen(persen: float) -> str:
@@ -44,50 +45,113 @@ def kategori_dari_persen(persen: float) -> str:
 
 
 def proses_terbaru(session: Session) -> Optional[ProsesCluster]:
-    """Proses terbaru yang sudah terbit untuk dashboard publik."""
+    """Proses terbit dengan tahun terbaru untuk dashboard publik.
+
+    Tahun dipakai lebih dahulu daripada tanggal proses agar tahun terbaru
+    selalu menjadi bawaan dashboard.
+    """
     return (
         session.query(ProsesCluster)
         .filter(ProsesCluster.status == "terbit")
-        .order_by(ProsesCluster.tanggal_proses.desc(), ProsesCluster.id_proses.desc())
+        .order_by(
+            ProsesCluster.tahun.desc(),
+            ProsesCluster.tanggal_proses.desc(),
+            ProsesCluster.id_proses.desc(),
+        )
         .first()
     )
+
+
+def proses_terbit_untuk_tahun(
+    session: Session, tahun: Optional[int] = None
+) -> Optional[ProsesCluster]:
+    """Proses terbit untuk ``tahun``; tanpa tahun memakai tahun terbaru."""
+    if tahun is None:
+        return proses_terbaru(session)
+    return (
+        session.query(ProsesCluster)
+        .filter(
+            ProsesCluster.status == "terbit",
+            ProsesCluster.tahun == tahun,
+        )
+        .order_by(
+            ProsesCluster.tanggal_proses.desc(),
+            ProsesCluster.id_proses.desc(),
+        )
+        .first()
+    )
+
+
+def daftar_tahun_terbit(session: Session) -> list[int]:
+    """Tahun-tahun yang memiliki proses berstatus terbit, menaik."""
+    rows = (
+        session.query(ProsesCluster.tahun)
+        .filter(ProsesCluster.status == "terbit")
+        .distinct()
+        .order_by(ProsesCluster.tahun)
+        .all()
+    )
+    return [int(row[0]) for row in rows]
 
 
 def proses_terbaru_admin(session: Session) -> Optional[ProsesCluster]:
     """Proses terbaru dengan status apa pun untuk kebutuhan admin."""
     return (
         session.query(ProsesCluster)
-        .order_by(ProsesCluster.tanggal_proses.desc(), ProsesCluster.id_proses.desc())
+        .order_by(
+            ProsesCluster.tahun.desc(),
+            ProsesCluster.tanggal_proses.desc(),
+            ProsesCluster.id_proses.desc(),
+        )
         .first()
     )
 
 
 def daftar_kecamatan(
-    session: Session, filters: FilterParams, include_batas: bool = False
+    session: Session,
+    filters: FilterParams,
+    include_batas: bool = False,
+    proses: Optional[ProsesCluster] = None,
 ) -> list[dict]:
     """Baris kecamatan terfilter dengan definisi turunan lengkap.
 
-    Kolom geometri ``batas_wilayah`` hanya dimuat bila ``include_batas``
-    (endpoint ``/api/batas``) agar endpoint lain tetap ringan.
+    Tahun data selalu diambil dari proses terbit yang dipakai dan proses
+    yang diberikan dipakai apa adanya agar seluruh endpoint satu permintaan
+    konsisten. Tanpa proses terbit sama sekali tidak ada tahun resmi yang
+    boleh dipakai, sehingga hasilnya daftar kosong (tidak pernah mencampur
+    data lintas tahun). Kolom geometri ``batas_wilayah`` hanya dimuat bila
+    ``include_batas`` (endpoint ``/api/batas``) agar endpoint lain tetap
+    ringan.
     """
+    if proses is None:
+        proses = proses_terbit_untuk_tahun(session, filters.tahun)
+    if proses is None or proses.status != "terbit":
+        return []
+
     query = session.query(Wilayah)
     if not include_batas:
         query = query.options(defer(Wilayah.batas_wilayah))
     wilayah_rows = query.all()
     parent_by_kode = {w.kode_wilayah: w for w in wilayah_rows}
 
-    proses = proses_terbaru(session)
-    hasil_by_kode: dict[str, HasilCluster] = {}
-    if proses is not None:
-        hasil_by_kode = {
-            h.kode_wilayah: h
-            for h in session.query(HasilCluster)
-            .filter_by(id_proses=proses.id_proses)
-            .all()
-        }
+    hasil_by_kode: dict[str, HasilCluster] = {
+        h.kode_wilayah: h
+        for h in session.query(HasilCluster)
+        .join(ProsesCluster, HasilCluster.id_proses == ProsesCluster.id_proses)
+        .filter(
+            ProsesCluster.id_proses == proses.id_proses,
+            ProsesCluster.tahun == proses.tahun,
+            ProsesCluster.status == "terbit",
+        )
+        .all()
+    }
 
     usaha_by_kode: dict[str, dict[int, DataUsahaPertanian]] = defaultdict(dict)
-    for row in session.query(DataUsahaPertanian).all():
+    for row in (
+        session.query(DataUsahaPertanian)
+        .filter(DataUsahaPertanian.tahun == proses.tahun)
+        .all()
+    ):
         usaha_by_kode[row.kode_wilayah][row.id_subsektor] = row
 
     nama_subsektor = {
@@ -165,13 +229,23 @@ def daftar_kecamatan(
     return rows
 
 
-def ref_cluster_list(session: Session) -> list[dict]:
-    proses = proses_terbaru(session)
+def ref_cluster_list(
+    session: Session,
+    proses: Optional[ProsesCluster] = None,
+    tahun: Optional[int] = None,
+) -> list[dict]:
     if proses is None:
+        proses = proses_terbit_untuk_tahun(session, tahun)
+    if proses is None or proses.status != "terbit":
         return []
     refs = (
         session.query(RefCluster)
-        .filter_by(id_proses=proses.id_proses)
+        .join(ProsesCluster, RefCluster.id_proses == ProsesCluster.id_proses)
+        .filter(
+            ProsesCluster.id_proses == proses.id_proses,
+            ProsesCluster.tahun == proses.tahun,
+            ProsesCluster.status == "terbit",
+        )
         .order_by(RefCluster.nomor_cluster)
         .all()
     )
