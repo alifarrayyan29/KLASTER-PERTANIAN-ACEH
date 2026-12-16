@@ -66,6 +66,7 @@ def test_skema_persis_tujuh_tabel() -> None:
             "id_proses", "id_sumber", "tahun", "jumlah_cluster", "algoritma",
             "variansi_pca", "silhouette", "pseudocount", "n_init",
             "random_state", "tanggal_proses", "status", "diterbitkan_pada",
+            "pesan_galat",
         },
         "ref_cluster": {"id_ref", "id_proses", "nomor_cluster", "nama_cluster", "deskripsi"},
         "hasil_cluster": {"id_hasil", "id_proses", "kode_wilayah", "nomor_cluster", "jarak_cluster"},
@@ -83,7 +84,7 @@ def test_skema_persis_tujuh_tabel() -> None:
         for table in Base.metadata.tables.values()
         for index in table.indexes
     }
-    assert {"ix_wilayah_kode_induk", "ix_hasil_cluster_nomor_cluster", "ix_data_usaha_pertanian_tahun", "ix_proses_cluster_tahun"} <= index_names
+    assert {"ix_wilayah_kode_induk", "ix_hasil_cluster_nomor_cluster", "ix_data_usaha_pertanian_tahun", "ix_proses_cluster_tahun", "uq_proses_cluster_berjalan_per_tahun"} <= index_names
 
 
 def test_fk_ditolak(db_session) -> None:

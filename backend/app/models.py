@@ -16,6 +16,7 @@ from sqlalchemy import (
     Index,
     Integer,
     String,
+    Text,
     UniqueConstraint,
     text,
 )
@@ -104,6 +105,12 @@ class ProsesCluster(Base):
             unique=True,
             postgresql_where=text("status = 'terbit'"),
         ),
+        Index(
+            "uq_proses_cluster_berjalan_per_tahun",
+            "tahun",
+            unique=True,
+            postgresql_where=text("status = 'berjalan'"),
+        ),
     )
 
     id_proses: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -129,6 +136,7 @@ class ProsesCluster(Base):
     diterbitkan_pada: Mapped[Optional[datetime]] = mapped_column(
         DateTime, nullable=True
     )
+    pesan_galat: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
 
 class PenggunaAdmin(Base):

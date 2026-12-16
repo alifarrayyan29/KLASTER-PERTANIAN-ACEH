@@ -1,6 +1,7 @@
 """Titik masuk FastAPI: kesehatan, konfigurasi, dan router API dashboard."""
 
 import os
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -10,8 +11,10 @@ from fastapi.responses import JSONResponse
 
 from app.admin import router_admin, router_login
 from app.admin_impor import router_impor
+from app.admin_klaster import router_klaster
 from app.api import router as api_router
 from app.core.config import config, load_config
+from app.services_klaster import tandai_proses_berjalan_tertinggal
 
 DEFAULT_CORS_ORIGINS = "http://localhost:5173"
 
@@ -29,7 +32,14 @@ def get_cors_origins() -> list[str]:
     return origins
 
 
-app = FastAPI(title=config.app_title)
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Tandai proses klaster yang tertinggal saat server dimatikan."""
+    tandai_proses_berjalan_tertinggal()
+    yield
+
+
+app = FastAPI(title=config.app_title, lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -84,6 +94,7 @@ async def validation_exception_handler(
 app.include_router(api_router)
 app.include_router(router_login)
 app.include_router(router_impor)
+app.include_router(router_klaster)
 app.include_router(router_admin)
 
 
