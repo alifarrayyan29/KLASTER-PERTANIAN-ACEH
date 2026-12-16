@@ -1,21 +1,40 @@
 """Titik masuk FastAPI: kesehatan, konfigurasi, dan router API dashboard."""
 
+import os
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
+from app.admin import router_admin, router_login
 from app.api import router as api_router
 from app.core.config import config, load_config
+
+DEFAULT_CORS_ORIGINS = "http://localhost:5173"
+
+
+def get_cors_origins() -> list[str]:
+    """Origin CORS dari ``CORS_ORIGINS`` (dipisah koma), bawaan pengembangan."""
+    raw = os.getenv("CORS_ORIGINS", DEFAULT_CORS_ORIGINS)
+    origins = [origin.strip() for origin in raw.split(",") if origin.strip()]
+    if not origins:
+        origins = [DEFAULT_CORS_ORIGINS]
+    if "*" in origins:
+        raise RuntimeError(
+            "CORS_ORIGINS tidak boleh memakai wildcard '*'; daftar origin secara eksplisit."
+        )
+    return origins
+
 
 app = FastAPI(title=config.app_title)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
-    allow_methods=["GET"],
-    allow_headers=["*"],
+    allow_origins=get_cors_origins(),
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
@@ -61,6 +80,8 @@ async def validation_exception_handler(
     )
 
 app.include_router(api_router)
+app.include_router(router_login)
+app.include_router(router_admin)
 
 
 @app.get("/health")

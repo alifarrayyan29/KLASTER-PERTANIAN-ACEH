@@ -7,6 +7,7 @@ from datetime import date, datetime
 from typing import Optional
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Date,
     DateTime,
@@ -16,6 +17,7 @@ from sqlalchemy import (
     Integer,
     String,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -90,7 +92,19 @@ class DataUsahaPertanian(Base):
 
 class ProsesCluster(Base):
     __tablename__ = "proses_cluster"
-    __table_args__ = (Index("ix_proses_cluster_tahun", "tahun"),)
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('draft', 'berjalan', 'selesai', 'terbit', 'gagal')",
+            name="ck_proses_cluster_status",
+        ),
+        Index("ix_proses_cluster_tahun", "tahun"),
+        Index(
+            "uq_proses_cluster_terbit_per_tahun",
+            "tahun",
+            unique=True,
+            postgresql_where=text("status = 'terbit'"),
+        ),
+    )
 
     id_proses: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     id_sumber: Mapped[int] = mapped_column(
@@ -103,6 +117,24 @@ class ProsesCluster(Base):
     silhouette: Mapped[float] = mapped_column(Float, nullable=False)
     tanggal_proses: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     status: Mapped[str] = mapped_column(String, nullable=False)
+    diterbitkan_pada: Mapped[Optional[datetime]] = mapped_column(
+        DateTime, nullable=True
+    )
+
+
+class PenggunaAdmin(Base):
+    __tablename__ = "pengguna_admin"
+    __table_args__ = (
+        UniqueConstraint("username", name="uq_pengguna_admin_username"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    username: Mapped[str] = mapped_column(String, nullable=False)
+    hash_sandi: Mapped[str] = mapped_column(String, nullable=False)
+    aktif: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    dibuat_pada: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=datetime.now
+    )
 
 
 class RefCluster(Base):

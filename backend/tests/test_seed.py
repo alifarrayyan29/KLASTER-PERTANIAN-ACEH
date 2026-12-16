@@ -189,7 +189,8 @@ def test_angka_acuan_proses(seeded_session) -> None:
     assert proses.silhouette == pytest.approx(0.321)
     assert proses.tahun == 2023
     assert proses.jumlah_cluster == 4
-    assert proses.status == "selesai"
+    assert proses.status == "terbit"
+    assert proses.diterbitkan_pada is not None
 
 
 def test_jarak_cluster_ke_centroid(seeded_session) -> None:
@@ -241,3 +242,43 @@ def test_seed_idempotent(db_session) -> None:
         "ref_cluster": 4,
         "hasil_cluster": 290,
     }
+
+
+def test_seed_kosong_menghasilkan_status_terbit(db_session) -> None:
+    seed_database(db_session)
+    db_session.commit()
+    proses = db_session.query(ProsesCluster).one()
+    assert proses.status == "terbit"
+    assert proses.diterbitkan_pada is not None
+
+
+def test_seed_ulang_mempertahankan_status_terbit(db_session) -> None:
+    seed_database(db_session)
+    db_session.commit()
+    proses = db_session.query(ProsesCluster).one()
+    waktu_terbit = proses.diterbitkan_pada
+    counts_first = row_counts(db_session)
+
+    seed_database(db_session)
+    db_session.commit()
+    db_session.expire_all()
+
+    proses = db_session.query(ProsesCluster).one()
+    assert proses.status == "terbit"
+    assert proses.diterbitkan_pada == waktu_terbit
+    assert row_counts(db_session) == counts_first
+
+
+@pytest.mark.parametrize("status", ["draft", "berjalan", "selesai", "gagal"])
+def test_seed_tidak_menimpa_status_proses_yang_sudah_ada(db_session, status) -> None:
+    seed_database(db_session)
+    db_session.commit()
+    proses = db_session.query(ProsesCluster).one()
+    proses.status = status
+    db_session.commit()
+
+    seed_database(db_session)
+    db_session.commit()
+    db_session.expire_all()
+
+    assert db_session.query(ProsesCluster).one().status == status

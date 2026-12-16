@@ -44,6 +44,17 @@ def kategori_dari_persen(persen: float) -> str:
 
 
 def proses_terbaru(session: Session) -> Optional[ProsesCluster]:
+    """Proses terbaru yang sudah terbit untuk dashboard publik."""
+    return (
+        session.query(ProsesCluster)
+        .filter(ProsesCluster.status == "terbit")
+        .order_by(ProsesCluster.tanggal_proses.desc(), ProsesCluster.id_proses.desc())
+        .first()
+    )
+
+
+def proses_terbaru_admin(session: Session) -> Optional[ProsesCluster]:
+    """Proses terbaru dengan status apa pun untuk kebutuhan admin."""
     return (
         session.query(ProsesCluster)
         .order_by(ProsesCluster.tanggal_proses.desc(), ProsesCluster.id_proses.desc())

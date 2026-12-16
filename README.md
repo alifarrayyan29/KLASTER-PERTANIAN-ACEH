@@ -48,18 +48,27 @@ Kredensial hanya disimpan di berkas `.env` pada root repo (tidak di-commit).
 Cara termudah: jalankan skrip bootstrap dari root repo — skrip meminta
 kata sandi superuser lewat prompt tersembunyi (tidak disimpan), membuat
 pengguna khusus `dashboard_pertanian_user` dan database
-`dashboard_pertanian` + `dashboard_pertanian_test`, lalu menulis `.env`:
+`dashboard_pertanian` + `dashboard_pertanian_test`, lalu menulis `.env`
+(termasuk `JWT_SECRET` acak dan `CORS_ORIGINS` bawaan bila belum ada):
 
 ```powershell
 backend\.venv\Scripts\python.exe scripts\bootstrap_db.py
 ```
 
-Cara manual: salin `.env.example` menjadi `.env` dan isi kata sandi asli:
+Cara manual: salin `.env.example` menjadi `.env` dan isi kata sandi asli
+serta rahasia JWT (jangan memakai nilai contoh):
 
 ```dotenv
 DATABASE_URL=postgresql+psycopg://dashboard_pertanian_user:<kata-sandi>@localhost:5432/dashboard_pertanian
 TEST_DATABASE_URL=postgresql+psycopg://dashboard_pertanian_user:<kata-sandi>@localhost:5432/dashboard_pertanian_test
+JWT_SECRET=<string-acak-panjang>
+CORS_ORIGINS=http://localhost:5173
 ```
+
+- `JWT_SECRET` **wajib** diisi dan tidak memiliki nilai bawaan; dipakai untuk
+  menandatangani token admin HS256.
+- `CORS_ORIGINS` berisi daftar origin frontend dipisah koma **tanpa wildcard**
+  `*`; bila tidak diatur, bawaannya hanya `http://localhost:5173`.
 
 ### Frontend (`frontend/.env`)
 
@@ -117,7 +126,35 @@ backend\.venv\Scripts\python.exe scripts\seed.py
 ```
 
 Seed mencetak jumlah baris tiap tabel (wilayah 314, sumber 1, subsektor 5,
-data usaha 1.450, proses 1, ref klaster 4, hasil klaster 290).
+data usaha 1.450, proses 1, ref klaster 4, hasil klaster 290). Pada database
+baru proses 2023 dibuat berstatus `terbit` dengan `diterbitkan_pada` terisi;
+menjalankan seed ulang tidak menimpa status/`diterbitkan_pada` proses yang
+sudah ada dan jumlah barisnya tetap sama (idempotent).
+
+Dashboard publik hanya membaca proses berstatus `terbit`. Proses berstatus
+lain (`draft`, `berjalan`, `selesai`, `gagal`) diabaikan endpoint publik;
+bila belum ada proses terbit, endpoint publik mengembalikan respons kosong
+terstruktur (bukan galat 500).
+
+### Membuat akun admin
+
+Setelah `alembic upgrade head`, buat atau perbarui akun admin lewat prompt
+(username dan kata sandi tidak disimpan di repo maupun seed; hash Argon2id
+masuk tabel `pengguna_admin`):
+
+```powershell
+backend\.venv\Scripts\python.exe scripts\buat_admin.py
+```
+
+Endpoint autentikasi admin:
+
+- `POST /api/admin/login` dengan JSON `{"username": "...", "password": "..."}`
+  mengembalikan token JWT HS256 berumur pendek (`access_token`, `token_type:
+  bearer`, `expires_in`). Percobaan gagal dibatasi per IP (maksimal 5 kali
+  dalam 5 menit; berikutnya 429).
+- Semua rute `/api/admin/*` lainnya (mis. `GET /api/admin/sesi`) wajib memakai
+  header `Authorization: Bearer <token>`; tanpa token/token tidak valid atau
+  kedaluwarsa menghasilkan 401.
 
 ## Menjalankan aplikasi
 
@@ -180,7 +217,7 @@ frontend/           aplikasi React + Vite + TypeScript + Tailwind (sejajar backe
 config/             app_config.json (konfigurasi pusat)
 data/raw/           berkas sumber seed (CSV + GeoJSON; xlsx hanya arsip)
 docs/               SPEC_DATA, SPEC_TAMPILAN, CATATAN_DATA, DAFTAR_PERIKSA, erd.png
-scripts/            bootstrap_db.py dan seed.py
+scripts/            bootstrap_db.py, seed.py, buat_admin.py
 ```
 
 Folder `frontend/` berada di root repo sejajar `backend/` (bukan di dalam
@@ -208,10 +245,13 @@ lama di ruang kerja dan tidak dibaca aplikasi; sumber seed hanya `data/raw/`.
 - **Cache:** `/api/batas` memiliki `Cache-Control: public, max-age=3600,
   stale-while-revalidate=86400` karena geometri tidak berubah antar
   permintaan; frontend juga memuatnya sekali di memori.
-- **CORS:** backend saat ini mengizinkan origin `http://localhost:5173`
-  (tertulis di `backend/app/main.py`). Untuk domain produksi, sesuaikan
-  daftar origin ini di kode sebelum deploy — belum ada variabel
-  lingkungan khusus CORS.
+- **CORS:** daftar origin dibaca dari `CORS_ORIGINS` di `.env` (dipisah
+  koma, tanpa wildcard; bawaan hanya `http://localhost:5173`). Metode yang
+  diizinkan: GET/POST/PUT/PATCH/DELETE; header: Authorization dan
+  Content-Type. Untuk produksi, isi origin domain publik secara eksplisit.
+- **Autentikasi admin:** isi `JWT_SECRET` acak dan panjang di lingkungan
+  server; jangan pernah commit `.env` atau sandi admin. Token admin berumur
+  15 menit.
 - **Lazy loading:** Leaflet dan Recharts dimuat sebagai chunk terpisah
   (`React.lazy`) sehingga muatan awal lebih kecil.
 

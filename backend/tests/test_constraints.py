@@ -65,9 +65,11 @@ def test_skema_persis_tujuh_tabel() -> None:
         "proses_cluster": {
             "id_proses", "id_sumber", "tahun", "jumlah_cluster", "algoritma",
             "variansi_pca", "silhouette", "tanggal_proses", "status",
+            "diterbitkan_pada",
         },
         "ref_cluster": {"id_ref", "id_proses", "nomor_cluster", "nama_cluster", "deskripsi"},
         "hasil_cluster": {"id_hasil", "id_proses", "kode_wilayah", "nomor_cluster", "jarak_cluster"},
+        "pengguna_admin": {"id", "username", "hash_sandi", "aktif", "dibuat_pada"},
     }
     assert set(Base.metadata.tables) == set(expected)
     for table_name, columns in expected.items():

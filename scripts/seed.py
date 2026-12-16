@@ -3,7 +3,9 @@
 Idempotent: aman dijalankan berulang (upsert berdasarkan kunci natural),
 jumlah baris selalu 1 provinsi + 23 kabupaten/kota + 290 kecamatan,
 5 subsektor, 1 sumber, 1.450 data usaha, 1 proses, 4 ref klaster,
-dan 290 hasil klaster.
+dan 290 hasil klaster. Pada database baru proses 2023 dibuat berstatus
+``terbit``; bila proses 2023 sudah ada, status dan ``diterbitkan_pada``
+yang ada tidak ditimpa.
 
 Jalankan (dari root repo):
 
@@ -66,13 +68,21 @@ def _read_csv(path: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(fh))
 
 
-def _upsert(session: Session, model, filters: dict, values: dict):
+def _upsert(
+    session: Session,
+    model,
+    filters: dict,
+    values: dict,
+    pertahankan_jika_ada: tuple[str, ...] = (),
+):
     obj = session.query(model).filter_by(**filters).one_or_none()
     if obj is None:
         obj = model(**filters, **values)
         session.add(obj)
     else:
         for key, value in values.items():
+            if key in pertahankan_jika_ada:
+                continue
             setattr(obj, key, value)
     session.flush()
     return obj
@@ -200,8 +210,10 @@ def seed_database(session: Session, raw_dir: Path = RAW_DIR) -> dict[str, int]:
             "variansi_pca": 0.789,
             "silhouette": 0.321,
             "tanggal_proses": datetime.now(),
-            "status": "selesai",
+            "status": "terbit",
+            "diterbitkan_pada": datetime.now(),
         },
+        pertahankan_jika_ada=("status", "diterbitkan_pada"),
     )
 
     for nomor_cluster, nama_cluster, deskripsi in REF_CLUSTER:

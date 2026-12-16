@@ -7,8 +7,9 @@ getpass dan tidak pernah disimpan ke berkas apa pun):
 
 Skrip ini membuat pengguna ``dashboard_pertanian_user`` dengan kata sandi
 acak, database ``dashboard_pertanian`` dan ``dashboard_pertanian_test``
-(keduanya milik pengguna itu), lalu menulis ``DATABASE_URL`` dan
-``TEST_DATABASE_URL`` ke ``.env`` di root repo (tidak ter-commit).
+(keduanya milik pengguna itu), lalu menulis ``DATABASE_URL``,
+``TEST_DATABASE_URL``, ``JWT_SECRET`` acak (bila belum ada), dan
+``CORS_ORIGINS`` bawaan ke ``.env`` di root repo (tidak ter-commit).
 Database lain di server tidak disentuh.
 """
 
@@ -48,6 +49,10 @@ def _write_env(app_password: str) -> None:
         for raw in ENV_PATH.read_text(encoding="utf-8").splitlines():
             if "=" in raw and not raw.startswith("#"):
                 lines[raw.split("=", 1)[0].strip()] = raw
+    if not lines.get("JWT_SECRET", "").split("=", 1)[-1].strip():
+        entries["JWT_SECRET"] = f"JWT_SECRET={secrets.token_urlsafe(48)}"
+    if not lines.get("CORS_ORIGINS", "").split("=", 1)[-1].strip():
+        entries["CORS_ORIGINS"] = "CORS_ORIGINS=http://localhost:5173"
     for key, value in entries.items():
         lines[key] = f"{key}={value}"
     ENV_PATH.write_text("\n".join(lines.values()) + "\n", encoding="utf-8")

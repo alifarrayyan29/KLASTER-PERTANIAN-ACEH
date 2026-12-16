@@ -302,10 +302,22 @@ def metode(
     filters: FilterParams = Depends(filter_params),
 ):
     proses = proses_terbaru(session)
-    if proses is None:
-        raise HTTPException(status_code=404, detail="Proses cluster belum tersedia")
     rows = daftar_kecamatan(session, filters)
     jumlah_subsektor = session.query(JenisSubsektor).count()
+    if proses is None:
+        return {
+            "tahun": None,
+            "algoritma": None,
+            "variansi_pca": None,
+            "persen_variansi_pca": None,
+            "silhouette": None,
+            "jumlah_cluster": None,
+            "jumlah_komponen_pca": None,
+            "jumlah_kecamatan": len(rows),
+            "jumlah_indikator": jumlah_subsektor * 2,
+            "tanggal_proses": None,
+            "status": None,
+        }
     return {
         "tahun": proses.tahun,
         "algoritma": proses.algoritma,
