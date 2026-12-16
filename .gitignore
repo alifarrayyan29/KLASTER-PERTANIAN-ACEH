@@ -11,6 +11,9 @@ venv/
 .env.*
 !.env.example
 
+# Cadangan basis data lokal
+backups/
+
 # Alat
 .pytest_cache/
 coverage/

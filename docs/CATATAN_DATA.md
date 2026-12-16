@@ -27,8 +27,8 @@ dibaca sebagai teks, tidak pernah dikonversi ke angka.
 Dataset indikator terdiri dari 10 indikator per kecamatan (jumlah usaha
 dan jumlah usaha gurem untuk 5 subsektor: tanaman pangan, hortikultura,
 perkebunan, peternakan, perikanan). Analisis yang menghasilkan klaster
-dilakukan **di luar aplikasi** (berkas hasil klaster adalah masukannya),
-dengan alur:
+2023 awalnya dilakukan **di luar aplikasi** (berkas hasil klaster menjadi
+masukan seed), dengan alur:
 
 1. **Transformasi CLR** (compositional log-ratio) atas komposisi usaha
    antar-subsektor.
@@ -41,9 +41,14 @@ dengan alur:
    sebagai jarak Euklides `(pc1, pc2, pc3)` ke rata-rata anggota klaster
    yang sama.
 
-Aplikasi hanya menyimpan dan menampilkan nilai-nilai tersebut
-(tabel `PROSES_CLUSTER`, `REF_CLUSTER`, `HASIL_CLUSTER`); aplikasi
-**tidak menjalankan ulang CLR/PCA/K-Means**.
+Sejak Tahap 14, aplikasi juga dapat **menjalankan ulang resep yang sama**
+dari `DATA_USAHA_PERTANIAN` lewat panel admin (`/admin/klaster`):
+pseudocount 0,5, normalisasi baris, CLR, PCA 3 komponen tanpa
+StandardScaler, lalu `KMeans(n_init=50, random_state=42)`; nomor klaster
+diurutkan deterministik menurut rata-rata persen usaha tanaman pangan.
+Nilai hasil disimpan pada tabel `PROSES_CLUSTER`, `REF_CLUSTER`, dan
+`HASIL_CLUSTER`; dashboard publik hanya membaca proses berstatus `terbit`.
+Seed 2023 tetap berasal dari berkas hasil klaster di `data/raw/`.
 
 ## Keterbatasan
 
@@ -56,15 +61,28 @@ Aplikasi hanya menyimpan dan menampilkan nilai-nilai tersebut
   tidak tercermin pada indikator.
 - **Nama klaster adalah usulan.** Nama seperti “Lumbung Pangan” atau
   “Perkebunan-Hortikultura Dataran Tinggi” adalah usulan penamaan untuk
-  memudahkan pembacaan hasil, bukan label resmi BPS.
-- **Hasil klaster berasal dari model terpisah.** Label klaster dan skor
-  PCA berasal dari berkas hasil model yang dijalankan secara terpisah
-  dari aplikasi ini. Bila model dijalankan ulang di platform berjalan
-  (dengan data, parameter, atau benih acak berbeda), keanggotaan dan
-  metrik dapat berubah — hasilnya perlu **dibandingkan** dengan versi
-  tersimpan (jumlah anggota, variansi PCA, silhouette, dan nama/deskripsi
-  klaster) sebelum berkas hasil baru dipakai untuk seed. Jangan mencampur
-  label dari dua run model dalam satu database.
+  memudahkan pembacaan hasil, bukan label resmi BPS. Proses klaster yang
+  dijalankan ulang tanpa proses terbit sebelumnya yang sepadan (tahun dan
+  jumlah klaster sama) memberi nama sementara `Klaster 0`, `Klaster 1`, …
+  dan deskripsi dari subsektor dominan; admin wajib meninjau/menyunting
+  nama dan deskripsi tersebut sebelum menerbitkan.
+- **Hasil K-Means dapat berbeda antarversi scikit-learn.** Reproduksi
+  angka acuan 2023 (sebaran 89/104/76/21, variansi PCA 0,789, silhouette
+  0,321, dan label 290/290 kecamatan yang sama dengan berkas hasil) diuji
+  dengan versi terkunci di `backend/pyproject.toml`: **numpy 2.5.5** dan
+  **scikit-learn 1.10.0**. Versi numpy/scikit-learn lain dapat menghasilkan
+  inisialisasi, batas klaster, atau metrik yang sedikit berbeda. Jangan
+  mengganti versi pustaka tanpa menjalankan ulang `backend/tests/test_klaster.py`
+  dan `backend/tests/test_klaster_admin.py`; hasil proses baru juga perlu
+  **dibandingkan** dengan versi tersimpan sebelum diterbitkan.
+- **Hasil klaster 2023 berasal dari model terpisah.** Label dan skor PCA
+  seed 2023 berasal dari berkas hasil model yang dijalankan di luar
+  aplikasi. Bila data, parameter, atau benih acak berbeda, keanggotaan dan
+  metrik dapat berubah. Jangan mencampur label dari dua run model dalam
+  satu database.
+- **Pemilihan tahun oleh dashboard publik.** Tanpa parameter `tahun`,
+  endpoint publik memakai proses `terbit` dengan tahun terbaru. Setelah
+  menerbitkan proses tahun baru, dashboard akan menampilkan tahun itu.
 - Satu kecamatan pangan tercatat dengan usaha tanaman pangan nol;
   sesuai definisi, persen gurem pangannya bernilai 0.
 

@@ -12,6 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.admin import wajib_admin
+from app.core.audit import catat_aksi_admin
 from app.core.database import get_db
 from app.models import (
     HasilCluster,
@@ -197,6 +198,13 @@ def jalankan(
         )
     session.commit()
 
+    catat_aksi_admin(
+        "jalankan",
+        admin.username,
+        id_proses=proses.id_proses,
+        tahun=proses.tahun,
+        jumlah_cluster=proses.jumlah_cluster,
+    )
     background_tasks.add_task(jalankan_proses_latar, proses.id_proses)
     return {
         "id_proses": proses.id_proses,
@@ -292,6 +300,12 @@ def terbitkan(
     proses.diterbitkan_pada = datetime.now()
     session.flush()
     session.commit()
+    catat_aksi_admin(
+        "terbitkan",
+        admin.username,
+        id_proses=proses.id_proses,
+        tahun=proses.tahun,
+    )
     return _rinci(session, proses)
 
 
@@ -311,6 +325,7 @@ def hapus_proses(
             ),
         )
 
+    tahun_proses = proses.tahun
     session.query(HasilCluster).filter(
         HasilCluster.id_proses == proses.id_proses
     ).delete(synchronize_session=False)
@@ -319,4 +334,10 @@ def hapus_proses(
     ).delete(synchronize_session=False)
     session.delete(proses)
     session.commit()
+    catat_aksi_admin(
+        "hapus",
+        admin.username,
+        id_proses=id_proses,
+        tahun=tahun_proses,
+    )
     return {"id_proses": id_proses, "dihapus": True}

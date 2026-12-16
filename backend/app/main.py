@@ -18,6 +18,17 @@ from app.services_klaster import tandai_proses_berjalan_tertinggal
 
 DEFAULT_CORS_ORIGINS = "http://localhost:5173"
 
+# CSP minimal untuk respons backend. Aset Swagger UI bawaan FastAPI (/docs)
+# berasal dari jsDelivr dan memakai skrip/gaya inline; bila /docs dinonaktifkan
+# di produksi, kebijakan ini dapat diperketat.
+CSP_KEAMANAN = (
+    "default-src 'self'; "
+    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+    "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+    "img-src 'self' data: https://fastapi.tiangolo.com; "
+    "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+)
+
 
 def get_cors_origins() -> list[str]:
     """Origin CORS dari ``CORS_ORIGINS`` (dipisah koma), bawaan pengembangan."""
@@ -58,6 +69,16 @@ async def cache_batas_statis(request: Request, call_next):
         response.headers["Cache-Control"] = (
             "public, max-age=3600, stale-while-revalidate=86400"
         )
+    return response
+
+
+@app.middleware("http")
+async def tambah_header_keamanan(request: Request, call_next):
+    """Tambahkan header keamanan pada seluruh respons backend."""
+    response = await call_next(request)
+    response.headers["Content-Security-Policy"] = CSP_KEAMANAN
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
     return response
 
 

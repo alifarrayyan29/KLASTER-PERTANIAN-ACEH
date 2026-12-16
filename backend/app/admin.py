@@ -11,6 +11,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from app.core.audit import catat_aksi_admin
 from app.core.database import get_db
 from app.core.security import buat_token, dekode_token, verifikasi_sandi
 from app.models import PenggunaAdmin
@@ -116,6 +117,7 @@ def login(
 
     _hapus_catatan(ip)
     token, expires_in = buat_token(admin.username)
+    catat_aksi_admin("login", admin.username)
     return {
         "access_token": token,
         "token": token,

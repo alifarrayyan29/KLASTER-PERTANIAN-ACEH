@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
 from app.admin import wajib_admin
+from app.core.audit import catat_aksi_admin
 from app.core.database import get_db
 from app.impor import (
     MAKS_UKURAN_BERKAS,
@@ -413,6 +414,15 @@ async def komit_impor(
             },
         ) from exc
 
+    catat_aksi_admin(
+        "impor",
+        admin.username,
+        berkas=laporan["berkas"],
+        id_sumber=id_sumber_dipakai,
+        mode=mode_norm,
+        tahun=tahun_daftar,
+        jumlah_baris=len(baris),
+    )
     return {
         "berkas": laporan["berkas"],
         "mode": mode_norm,
