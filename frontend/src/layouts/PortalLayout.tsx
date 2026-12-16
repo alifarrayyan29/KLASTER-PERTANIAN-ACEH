@@ -61,7 +61,15 @@ export default function PortalLayout() {
       <footer className="mt-8 border-t border-hijauMenengah/20 bg-white/70">
         <div className="mx-auto flex max-w-[1440px] flex-col gap-1 px-4 py-4 text-sm text-hijauMenengah sm:flex-row sm:items-center sm:justify-between lg:px-8">
           <p>{config.portalAtribusi}</p>
-          <p>Disusun oleh {config.namaPenyusun}</p>
+          <div className="flex flex-wrap items-center gap-4">
+            <p>Disusun oleh {config.namaPenyusun}</p>
+            <Link
+              to="/admin"
+              className="font-bold text-hijauTua underline hover:text-hijauMenengah focus:outline-none focus-visible:ring-2 focus-visible:ring-hijauMenengah"
+            >
+              Admin
+            </Link>
+          </div>
         </div>
       </footer>
     </div>

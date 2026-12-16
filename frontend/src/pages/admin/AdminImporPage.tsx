@@ -1,0 +1,663 @@
+import { useEffect, useRef, useState } from "react";
+
+import {
+  daftarSumberData,
+  komitImpor,
+  pesanGalatAdmin,
+  pratinjauImpor,
+  riwayatImpor,
+  type KomitImpor,
+  type PratinjauImpor,
+  type RiwayatImpor,
+  type SumberData,
+} from "../../admin/api";
+import { formatWaktuId } from "../../admin/format";
+import { formatAngkaId, formatDesimalId } from "../../lib/format";
+
+const MAKS_UKURAN_BYTE = 10 * 1024 * 1024;
+const BATAS_GALAT_TAMPIL = 20;
+
+function formatUkuran(byte: number): string {
+  if (byte < 1024) return `${byte} B`;
+  if (byte < 1024 * 1024) return `${formatDesimalId(byte / 1024, 1)} KB`;
+  return `${formatDesimalId(byte / (1024 * 1024), 2)} MB`;
+}
+
+function formatTahun(tahun: number | number[]): string {
+  return Array.isArray(tahun) ? tahun.join(", ") : String(tahun);
+}
+
+export default function AdminImporPage() {
+  const inputBerkasRef = useRef<HTMLInputElement>(null);
+  const [kunciInput, setKunciInput] = useState(0);
+
+  const [sumber, setSumber] = useState<SumberData[] | null>(null);
+  const [galatSumber, setGalatSumber] = useState<string | null>(null);
+  const [riwayat, setRiwayat] = useState<RiwayatImpor[] | null>(null);
+  const [galatRiwayat, setGalatRiwayat] = useState<string | null>(null);
+  const [versiData, setVersiData] = useState(0);
+
+  const [pilihanSumber, setPilihanSumber] = useState<"ada" | "baru">("ada");
+  const [idSumber, setIdSumber] = useState("");
+  const [namaDataset, setNamaDataset] = useState("");
+  const [instansi, setInstansi] = useState("");
+  const [urlSumber, setUrlSumber] = useState("");
+
+  const [mode, setMode] = useState<"tolak" | "timpa">("tolak");
+  const [berkas, setBerkas] = useState<File | null>(null);
+
+  const [sedangPratinjau, setSedangPratinjau] = useState(false);
+  const [pratinjau, setPratinjau] = useState<PratinjauImpor | null>(null);
+  const [galatPratinjau, setGalatPratinjau] = useState<string | null>(null);
+
+  const [sedangKomit, setSedangKomit] = useState(false);
+  const [galatKomit, setGalatKomit] = useState<string | null>(null);
+  const [hasilKomit, setHasilKomit] = useState<KomitImpor | null>(null);
+
+  useEffect(() => {
+    let aktif = true;
+    const controller = new AbortController();
+    setGalatSumber(null);
+    daftarSumberData(controller.signal)
+      .then((data) => {
+        if (aktif) setSumber(data);
+      })
+      .catch((error: unknown) => {
+        if (!aktif) return;
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        setGalatSumber(pesanGalatAdmin(error));
+      });
+    return () => {
+      aktif = false;
+      controller.abort();
+    };
+  }, [versiData]);
+
+  useEffect(() => {
+    let aktif = true;
+    const controller = new AbortController();
+    setGalatRiwayat(null);
+    riwayatImpor(controller.signal)
+      .then((data) => {
+        if (aktif) setRiwayat(data);
+      })
+      .catch((error: unknown) => {
+        if (!aktif) return;
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        setGalatRiwayat(pesanGalatAdmin(error));
+      });
+    return () => {
+      aktif = false;
+      controller.abort();
+    };
+  }, [versiData]);
+
+  const ekstensiSalah = berkas !== null && !berkas.name.toLowerCase().endsWith(".csv");
+  const terlaluBesar = berkas !== null && berkas.size > MAKS_UKURAN_BYTE;
+  const berkasSiap = berkas !== null && !ekstensiSalah && !terlaluBesar;
+
+  const idSumberTerpilih =
+    pilihanSumber === "ada" && idSumber !== "" ? Number(idSumber) : null;
+  const sumberSiap =
+    pilihanSumber === "ada"
+      ? idSumberTerpilih !== null && Number.isInteger(idSumberTerpilih)
+      : namaDataset.trim() !== "" && instansi.trim() !== "";
+
+  const bisaPratinjau = berkasSiap && !sedangPratinjau && !sedangKomit;
+  const bisaKomit =
+    berkasSiap &&
+    pratinjau !== null &&
+    pratinjau.valid &&
+    sumberSiap &&
+    !sedangPratinjau &&
+    !sedangKomit;
+
+  const pilihBerkas = (file: File | null) => {
+    setBerkas(file);
+    setPratinjau(null);
+    setGalatPratinjau(null);
+    setGalatKomit(null);
+    setHasilKomit(null);
+  };
+
+  const jalankanPratinjau = async () => {
+    if (!berkas) {
+      setGalatPratinjau("Pilih berkas CSV terlebih dahulu.");
+      return;
+    }
+    if (ekstensiSalah) {
+      setGalatPratinjau("Berkas harus berekstensi .csv.");
+      return;
+    }
+    if (terlaluBesar) {
+      setGalatPratinjau("Ukuran berkas melebihi batas 10 MB.");
+      return;
+    }
+    setSedangPratinjau(true);
+    setGalatPratinjau(null);
+    setGalatKomit(null);
+    setHasilKomit(null);
+    try {
+      const hasil = await pratinjauImpor(berkas, mode);
+      setPratinjau(hasil);
+    } catch (error) {
+      setPratinjau(null);
+      setGalatPratinjau(pesanGalatAdmin(error));
+    } finally {
+      setSedangPratinjau(false);
+    }
+  };
+
+  const jalankanKomit = async () => {
+    if (!berkas || !pratinjau || !pratinjau.valid) return;
+    if (!sumberSiap) {
+      setGalatKomit("Pilih sumber data terlebih dahulu.");
+      return;
+    }
+    setSedangKomit(true);
+    setGalatKomit(null);
+    setHasilKomit(null);
+    try {
+      const payload =
+        pilihanSumber === "ada" && idSumberTerpilih !== null
+          ? { berkas, mode, idSumber: idSumberTerpilih }
+          : {
+              berkas,
+              mode,
+              sumberBaru: {
+                nama_dataset: namaDataset.trim(),
+                instansi: instansi.trim(),
+                url_sumber: urlSumber.trim() || undefined,
+              },
+            };
+      const hasil = await komitImpor(payload);
+      setHasilKomit(hasil);
+      setPratinjau(null);
+      setBerkas(null);
+      setKunciInput((k) => k + 1);
+      if (inputBerkasRef.current) inputBerkasRef.current.value = "";
+      if (pilihanSumber === "baru") {
+        setPilihanSumber("ada");
+        setIdSumber(String(hasil.id_sumber));
+        setNamaDataset("");
+        setInstansi("");
+        setUrlSumber("");
+      }
+      setVersiData((v) => v + 1);
+    } catch (error) {
+      setGalatKomit(pesanGalatAdmin(error));
+    } finally {
+      setSedangKomit(false);
+    }
+  };
+
+  const galatTampil = pratinjau
+    ? pratinjau.galat.slice(0, BATAS_GALAT_TAMPIL)
+    : [];
+  const sisaGalat = pratinjau
+    ? pratinjau.galat.length - galatTampil.length
+    : 0;
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-2xl font-extrabold text-hijauTua">Impor Data</h1>
+        <p className="mt-1 text-sm text-hijauMenengah">
+          Unggah berkas CSV data usaha pertanian. Berkas divalidasi lebih dulu
+          lewat pratinjau sebelum dikomit.
+        </p>
+      </div>
+
+      <section
+        aria-labelledby="judul-form-impor"
+        className="space-y-5 rounded-2xl border border-hijauMenengah/15 bg-white p-5 shadow-sm"
+      >
+        <h2 id="judul-form-impor" className="text-lg font-extrabold text-hijauTua">
+          Unggah berkas dan pilih sumber
+        </h2>
+
+        <div>
+          <label
+            htmlFor="impor-berkas"
+            className="block text-sm font-bold text-hijauTua"
+          >
+            Berkas CSV
+          </label>
+          <input
+            key={kunciInput}
+            ref={inputBerkasRef}
+            id="impor-berkas"
+            type="file"
+            accept=".csv"
+            onChange={(event) => pilihBerkas(event.target.files?.[0] ?? null)}
+            disabled={sedangPratinjau || sedangKomit}
+            aria-describedby="petunjuk-berkas"
+            className="mt-1 block w-full rounded-lg border-2 border-hijauMenengah/30 bg-white px-3 py-2 text-sm text-hijauTua file:mr-3 file:rounded-md file:border-0 file:bg-hijauTua file:px-3 file:py-1.5 file:font-bold file:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-hijauMenengah disabled:opacity-60"
+          />
+          <p id="petunjuk-berkas" className="mt-1 text-xs text-hijauMenengah">
+            Hanya berkas .csv teks UTF-8 dengan pemisah koma. Batas ukuran 10 MB.
+          </p>
+          {berkas && (
+            <p className="mt-1 text-sm text-hijauTua">
+              Dipilih: <span className="font-bold">{berkas.name}</span> (
+              {formatUkuran(berkas.size)})
+            </p>
+          )}
+          {ekstensiSalah && (
+            <p role="alert" className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+              Berkas harus berekstensi .csv.
+            </p>
+          )}
+          {terlaluBesar && (
+            <p role="alert" className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+              Ukuran berkas melebihi batas 10 MB. Perkecil berkas lalu coba lagi.
+            </p>
+          )}
+        </div>
+
+        <fieldset className="space-y-3">
+          <legend className="text-sm font-bold text-hijauTua">Sumber data</legend>
+
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="radio"
+              name="sumber-mode"
+              value="ada"
+              checked={pilihanSumber === "ada"}
+              onChange={() => setPilihanSumber("ada")}
+              disabled={sedangKomit}
+              className="mt-1 accent-hijauTua"
+            />
+            <span>Gunakan sumber data yang ada</span>
+          </label>
+
+          <div className="ml-6">
+            <label
+              htmlFor="impor-sumber-ada"
+              className="block text-xs font-bold text-hijauMenengah"
+            >
+              Sumber data
+            </label>
+            <select
+              id="impor-sumber-ada"
+              value={idSumber}
+              onChange={(event) => setIdSumber(event.target.value)}
+              disabled={pilihanSumber !== "ada" || sedangKomit}
+              className="mt-1 w-full rounded-lg border-2 border-hijauMenengah/30 bg-white px-3 py-2 text-sm text-hijauTua focus:outline-none focus-visible:ring-2 focus-visible:ring-hijauMenengah disabled:bg-latarPucat disabled:opacity-70"
+            >
+              <option value="">— Pilih sumber data —</option>
+              {(sumber ?? []).map((item) => (
+                <option key={item.id_sumber} value={String(item.id_sumber)}>
+                  #{item.id_sumber} — {item.nama_dataset} ({item.instansi})
+                </option>
+              ))}
+            </select>
+            {sumber === null && !galatSumber && (
+              <p role="status" className="mt-1 text-xs text-hijauMenengah">
+                Memuat sumber data…
+              </p>
+            )}
+            {sumber !== null && sumber.length === 0 && (
+              <p className="mt-1 text-xs text-hijauMenengah">
+                Belum ada sumber data. Pilih &ldquo;Buat sumber baru&rdquo;.
+              </p>
+            )}
+            {galatSumber && (
+              <p role="alert" className="mt-2 rounded-lg bg-red-50 px-2 py-1.5 text-xs text-red-800">
+                {galatSumber}
+              </p>
+            )}
+          </div>
+
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="radio"
+              name="sumber-mode"
+              value="baru"
+              checked={pilihanSumber === "baru"}
+              onChange={() => setPilihanSumber("baru")}
+              disabled={sedangKomit}
+              className="mt-1 accent-hijauTua"
+            />
+            <span>Buat sumber baru</span>
+          </label>
+
+          <div className="ml-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="impor-nama-dataset"
+                className="block text-xs font-bold text-hijauMenengah"
+              >
+                Nama dataset
+              </label>
+              <input
+                id="impor-nama-dataset"
+                type="text"
+                value={namaDataset}
+                onChange={(event) => setNamaDataset(event.target.value)}
+                disabled={pilihanSumber !== "baru" || sedangKomit}
+                className="mt-1 w-full rounded-lg border-2 border-hijauMenengah/30 bg-white px-3 py-2 text-sm text-hijauTua focus:outline-none focus-visible:ring-2 focus-visible:ring-hijauMenengah disabled:bg-latarPucat disabled:opacity-70"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="impor-instansi"
+                className="block text-xs font-bold text-hijauMenengah"
+              >
+                Instansi
+              </label>
+              <input
+                id="impor-instansi"
+                type="text"
+                value={instansi}
+                onChange={(event) => setInstansi(event.target.value)}
+                disabled={pilihanSumber !== "baru" || sedangKomit}
+                className="mt-1 w-full rounded-lg border-2 border-hijauMenengah/30 bg-white px-3 py-2 text-sm text-hijauTua focus:outline-none focus-visible:ring-2 focus-visible:ring-hijauMenengah disabled:bg-latarPucat disabled:opacity-70"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label
+                htmlFor="impor-url-sumber"
+                className="block text-xs font-bold text-hijauMenengah"
+              >
+                URL sumber (opsional)
+              </label>
+              <input
+                id="impor-url-sumber"
+                type="url"
+                value={urlSumber}
+                onChange={(event) => setUrlSumber(event.target.value)}
+                disabled={pilihanSumber !== "baru" || sedangKomit}
+                className="mt-1 w-full rounded-lg border-2 border-hijauMenengah/30 bg-white px-3 py-2 text-sm text-hijauTua focus:outline-none focus-visible:ring-2 focus-visible:ring-hijauMenengah disabled:bg-latarPucat disabled:opacity-70"
+              />
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-bold text-hijauTua">Mode impor</legend>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="radio"
+              name="mode-impor"
+              value="tolak"
+              checked={mode === "tolak"}
+              onChange={() => setMode("tolak")}
+              disabled={sedangKomit}
+              className="mt-1 accent-hijauTua"
+            />
+            <span>Tolak bila tahun sudah ada</span>
+          </label>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="radio"
+              name="mode-impor"
+              value="timpa"
+              checked={mode === "timpa"}
+              onChange={() => setMode("timpa")}
+              disabled={sedangKomit}
+              className="mt-1 accent-hijauTua"
+            />
+            <span>Timpa data tahun itu</span>
+          </label>
+          {mode === "timpa" && (
+            <p
+              role="alert"
+              className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+            >
+              Mode timpa akan menghapus dan mengganti seluruh data usaha
+              pertanian untuk tahun yang ada di berkas. Tindakan ini tidak dapat
+              dibatalkan.
+            </p>
+          )}
+        </fieldset>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={jalankanPratinjau}
+            disabled={!bisaPratinjau}
+            className="rounded-lg border-2 border-hijauMenengah px-4 py-2 font-bold text-hijauTua transition hover:bg-latarPucat disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-hijauMenengah"
+          >
+            Pratinjau
+          </button>
+          <button
+            type="button"
+            onClick={jalankanKomit}
+            disabled={!bisaKomit}
+            className="rounded-lg bg-hijauTua px-4 py-2 font-bold text-white shadow-sm transition hover:bg-hijauMenengah disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-hijauMenengah"
+          >
+            Komit
+          </button>
+          {sedangPratinjau && (
+            <span role="status" className="text-sm text-hijauMenengah">
+              Memeriksa berkas…
+            </span>
+          )}
+          {sedangKomit && (
+            <span role="status" className="text-sm text-hijauMenengah">
+              Menyimpan data…
+            </span>
+          )}
+          {pratinjau?.valid && !sumberSiap && (
+            <span className="text-sm text-hijauMenengah">
+              Pilih sumber data terlebih dahulu agar Komit aktif.
+            </span>
+          )}
+        </div>
+
+        {galatPratinjau && (
+          <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+            {galatPratinjau}
+          </p>
+        )}
+        {galatKomit && (
+          <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+            {galatKomit}
+          </p>
+        )}
+      </section>
+
+      {pratinjau && (
+        <section
+          aria-labelledby="judul-pratinjau"
+          className="space-y-4 rounded-2xl border border-hijauMenengah/15 bg-white p-5 shadow-sm"
+        >
+          <h2 id="judul-pratinjau" className="text-lg font-extrabold text-hijauTua">
+            Hasil pratinjau
+          </h2>
+          <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <dt className="text-xs font-bold uppercase tracking-wide text-hijauMenengah">
+                Berkas
+              </dt>
+              <dd className="mt-0.5 font-bold text-hijauTua">{pratinjau.berkas}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-bold uppercase tracking-wide text-hijauMenengah">
+                Tahun terdeteksi
+              </dt>
+              <dd className="mt-0.5 font-bold text-hijauTua">
+                {pratinjau.tahun_terdeteksi.length > 0
+                  ? pratinjau.tahun_terdeteksi.join(", ")
+                  : "—"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-bold uppercase tracking-wide text-hijauMenengah">
+                Jumlah baris
+              </dt>
+              <dd className="mt-0.5 font-bold text-hijauTua">
+                {formatAngkaId(pratinjau.jumlah_baris)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-bold uppercase tracking-wide text-hijauMenengah">
+                Status
+              </dt>
+              <dd className="mt-0.5 font-bold text-hijauTua">
+                {pratinjau.valid
+                  ? "Tanpa galat"
+                  : `${formatAngkaId(pratinjau.galat.length)} galat`}
+              </dd>
+            </div>
+          </dl>
+
+          {pratinjau.valid ? (
+            <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+              Pratinjau bersih. Berkas siap dikomit setelah sumber data dipilih.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                Berkas masih memiliki {formatAngkaId(pratinjau.galat.length)} galat
+                validasi. Perbaiki berkas lalu pratinjau ulang sebelum komit.
+              </p>
+
+              {pratinjau.kode_tidak_dikenal.length > 0 && (
+                <p className="text-sm text-hijauTua">
+                  <span className="font-bold">Kode wilayah tidak dikenal: </span>
+                  {pratinjau.kode_tidak_dikenal.join(", ")}
+                </p>
+              )}
+
+              <div className="overflow-x-auto">
+                <table className="min-w-full border-collapse text-left text-sm">
+                  <caption className="sr-only">
+                    Daftar galat validasi pratinjau
+                  </caption>
+                  <thead>
+                    <tr className="border-b border-hijauMenengah/20 text-xs uppercase tracking-wide text-hijauMenengah">
+                      <th scope="col" className="px-2 py-2">Baris</th>
+                      <th scope="col" className="px-2 py-2">Kolom</th>
+                      <th scope="col" className="px-2 py-2">Kode</th>
+                      <th scope="col" className="px-2 py-2">Pesan</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {galatTampil.map((galat, indeks) => (
+                      <tr
+                        key={`${galat.baris}-${galat.kolom}-${galat.kode}-${indeks}`}
+                        className="border-b border-hijauMenengah/10 align-top"
+                      >
+                        <td className="px-2 py-2 font-bold">{galat.baris}</td>
+                        <td className="px-2 py-2">{galat.kolom}</td>
+                        <td className="px-2 py-2 font-mono text-xs">{galat.kode}</td>
+                        <td className="px-2 py-2">{galat.pesan}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {sisaGalat > 0 && (
+                  <p className="mt-2 text-xs text-hijauMenengah">
+                    Menampilkan {BATAS_GALAT_TAMPIL} dari{" "}
+                    {formatAngkaId(pratinjau.galat.length)} galat; masih ada{" "}
+                    {formatAngkaId(sisaGalat)} galat lain. Perbaiki berkas lalu
+                    pratinjau ulang.
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
+      {hasilKomit && (
+        <section
+          aria-labelledby="judul-hasil-komit"
+          className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950 shadow-sm"
+        >
+          <h2 id="judul-hasil-komit" className="text-lg font-extrabold">
+            Impor berhasil dikomit
+          </h2>
+          <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+            <div>
+              <dt className="text-xs font-bold uppercase tracking-wide">Berkas</dt>
+              <dd className="mt-0.5 font-bold">{hasilKomit.berkas}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-bold uppercase tracking-wide">Mode</dt>
+              <dd className="mt-0.5 font-bold">{hasilKomit.mode}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-bold uppercase tracking-wide">Tahun</dt>
+              <dd className="mt-0.5 font-bold">{formatTahun(hasilKomit.tahun)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-bold uppercase tracking-wide">Jumlah baris</dt>
+              <dd className="mt-0.5 font-bold">
+                {formatAngkaId(hasilKomit.jumlah_baris)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-bold uppercase tracking-wide">Baris dihapus</dt>
+              <dd className="mt-0.5 font-bold">
+                {formatAngkaId(hasilKomit.baris_dihapus)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-bold uppercase tracking-wide">Sumber data</dt>
+              <dd className="mt-0.5 font-bold">#{hasilKomit.id_sumber}</dd>
+            </div>
+          </dl>
+        </section>
+      )}
+
+      <section
+        aria-labelledby="judul-riwayat-impor"
+        className="space-y-3 rounded-2xl border border-hijauMenengah/15 bg-white p-5 shadow-sm"
+      >
+        <h2 id="judul-riwayat-impor" className="text-lg font-extrabold text-hijauTua">
+          Riwayat impor
+        </h2>
+        {galatRiwayat && (
+          <div role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+            {galatRiwayat}{" "}
+            <button
+              type="button"
+              onClick={() => setVersiData((v) => v + 1)}
+              className="font-bold underline focus:outline-none focus-visible:ring-2 focus-visible:ring-hijauMenengah"
+            >
+              Coba lagi
+            </button>
+          </div>
+        )}
+        {riwayat === null && !galatRiwayat ? (
+          <p role="status" className="text-sm text-hijauMenengah">
+            Memuat riwayat impor…
+          </p>
+        ) : riwayat !== null && riwayat.length === 0 ? (
+          <p className="text-sm text-hijauMenengah">Belum ada riwayat impor.</p>
+        ) : riwayat !== null ? (
+          <div className="overflow-x-auto">
+            <table className="min-w-full border-collapse text-left text-sm">
+              <caption className="sr-only">Riwayat impor data</caption>
+              <thead>
+                <tr className="border-b border-hijauMenengah/20 text-xs uppercase tracking-wide text-hijauMenengah">
+                  <th scope="col" className="px-2 py-2">Waktu</th>
+                  <th scope="col" className="px-2 py-2">Berkas</th>
+                  <th scope="col" className="px-2 py-2">Tahun</th>
+                  <th scope="col" className="px-2 py-2">Jumlah baris</th>
+                  <th scope="col" className="px-2 py-2">Sumber</th>
+                  <th scope="col" className="px-2 py-2">Pengguna</th>
+                </tr>
+              </thead>
+              <tbody>
+                {riwayat.map((item) => (
+                  <tr key={item.id_impor} className="border-b border-hijauMenengah/10">
+                    <td className="px-2 py-2">{formatWaktuId(item.waktu)}</td>
+                    <td className="px-2 py-2 font-bold">{item.berkas}</td>
+                    <td className="px-2 py-2">{item.tahun}</td>
+                    <td className="px-2 py-2">{formatAngkaId(item.jumlah_baris)}</td>
+                    <td className="px-2 py-2">#{item.id_sumber}</td>
+                    <td className="px-2 py-2">{item.pengguna}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+      </section>
+    </div>
+  );
+}
