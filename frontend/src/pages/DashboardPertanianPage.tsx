@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 
 import {
   getBatas,
@@ -20,35 +21,36 @@ import {
   type SubsektorDominan,
   type Temuan,
   type TitikKecamatan,
-} from "./api";
-const ClusterStackCard = lazy(() => import("./components/ClusterStackCard"));
-const DominantDonutCard = lazy(() => import("./components/DominantDonutCard"));
-import EvidenceNotes from "./components/EvidenceNotes";
-import KecamatanTable from "./components/KecamatanTable";
-import FilterBar from "./components/FilterBar";
-import Footer from "./components/Footer";
-import Header from "./components/Header";
+} from "../api";
+const ClusterStackCard = lazy(() => import("../components/ClusterStackCard"));
+const DominantDonutCard = lazy(() => import("../components/DominantDonutCard"));
+import EvidenceNotes from "../components/EvidenceNotes";
+import KecamatanTable from "../components/KecamatanTable";
+import FilterBar from "../components/FilterBar";
+import Footer from "../components/Footer";
+import Header from "../components/Header";
 const KabupatenStackCard = lazy(
-  () => import("./components/KabupatenStackCard"),
+  () => import("../components/KabupatenStackCard"),
 );
-const MapCard = lazy(() => import("./components/MapCard"));
-import MethodFlow from "./components/MethodFlow";
-import ModelMetricsCard from "./components/ModelMetricsCard";
-import ProfilClusterTable from "./components/ProfilClusterTable";
-import StatCards from "./components/StatCards";
-import TemuanBanner from "./components/TemuanBanner";
-import { config } from "./config";
+const MapCard = lazy(() => import("../components/MapCard"));
+import MethodFlow from "../components/MethodFlow";
+import ModelMetricsCard from "../components/ModelMetricsCard";
+import ProfilClusterTable from "../components/ProfilClusterTable";
+import StatCards from "../components/StatCards";
+import TemuanBanner from "../components/TemuanBanner";
+import { config } from "../config";
 import {
   FILTER_AWAL,
   filterKeQueryString,
   keadaanDariQueryString,
   type TabAktif,
-} from "./lib/filters";
-import { formatAngkaId } from "./lib/format";
+} from "../lib/filters";
+import { formatAngkaId } from "../lib/format";
 
-export default function App() {
+export default function DashboardPertanianPage() {
+  const location = useLocation();
   const [keadaanAwal] = useState(() =>
-    keadaanDariQueryString(window.location.search),
+    keadaanDariQueryString(location.search),
   );
   const [filters, setFilters] = useState<FilterState>(keadaanAwal.filters);
   const [tabAktif, setTabAktif] = useState<TabAktif>(keadaanAwal.tab);
@@ -94,10 +96,10 @@ export default function App() {
   useEffect(() => {
     const query = filterKeQueryString(filters, tabAktif);
     const url = query
-      ? `${window.location.pathname}?${query}`
-      : window.location.pathname;
+      ? `${location.pathname}?${query}`
+      : location.pathname;
     window.history.replaceState(null, "", url);
-  }, [filters, tabAktif]);
+  }, [filters, tabAktif, location.pathname]);
 
   useEffect(() => {
     let aktif = true;

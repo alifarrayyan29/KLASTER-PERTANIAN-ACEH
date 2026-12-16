@@ -1,8 +1,23 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as api from "./api";
-import App from "./App";
+import DashboardPertanianPage from "./pages/DashboardPertanianPage";
+
+async function renderApp() {
+  const hasil = render(
+    <MemoryRouter
+      initialEntries={[window.location.pathname + window.location.search]}
+    >
+      <DashboardPertanianPage />
+    </MemoryRouter>,
+  );
+  await waitFor(() =>
+    expect(screen.getByLabelText("Pilih Klaster")).not.toBeDisabled(),
+  );
+  return hasil;
+}
 
 vi.mock("./api", () => ({
   getFilterOpsi: vi.fn(async () => ({
@@ -74,7 +89,7 @@ describe("App (kerangka Tahap 4)", () => {
   });
 
   it("menampilkan judul dari konfigurasi dan subjudul dari API metode", async () => {
-    render(<App />);
+    await renderApp();
     expect(
       screen.getByRole("heading", { name: "Empat Karakter Pertanian Aceh" }),
     ).toBeInTheDocument();
@@ -86,7 +101,7 @@ describe("App (kerangka Tahap 4)", () => {
   });
 
   it("meminta /api/batas hanya sekali walau filter berubah", async () => {
-    render(<App />);
+    await renderApp();
     await waitFor(() => expect(api.getBatas).toHaveBeenCalledTimes(1));
     fireEvent.change(screen.getByLabelText("Pilih Klaster"), {
       target: { value: "0" },
@@ -100,7 +115,7 @@ describe("App (kerangka Tahap 4)", () => {
   it("tetap menampilkan peta bila /api/batas galat (console.info saja)", async () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
     vi.mocked(api.getBatas).mockRejectedValueOnce(new Error("jaringan putus"));
-    render(<App />);
+    await renderApp();
     await waitFor(() =>
       expect(
         screen.getByText("Peta kecamatan: warna = klaster, ukuran = usaha"),
@@ -112,7 +127,7 @@ describe("App (kerangka Tahap 4)", () => {
 
   it("membaca filter dan tab dari URL awal (termasuk klaster 0)", async () => {
     window.history.replaceState(null, "", "/?kabupaten=Simeulue&klaster=0&tab=jelajah");
-    render(<App />);
+    await renderApp();
     expect(
       screen.getByRole("heading", { name: "Jelajah dan Bukti" }),
     ).toBeInTheDocument();
@@ -123,7 +138,7 @@ describe("App (kerangka Tahap 4)", () => {
   });
 
   it("menulis filter ke URL dengan replaceState saat filter berubah", async () => {
-    render(<App />);
+    await renderApp();
     fireEvent.click(await screen.findByRole("button", { name: /Lumbung Pangan/ }));
     await waitFor(() =>
       expect(window.location.search).toContain("klaster=0"),
@@ -131,7 +146,7 @@ describe("App (kerangka Tahap 4)", () => {
   });
 
   it("membatalkan permintaan lama ketika filter berubah", async () => {
-    render(<App />);
+    await renderApp();
     fireEvent.click(await screen.findByRole("button", { name: /Lumbung Pangan/ }));
     await waitFor(() =>
       expect(vi.mocked(api.getRingkasan).mock.calls.length).toBeGreaterThanOrEqual(2),
@@ -149,7 +164,7 @@ describe("App (kerangka Tahap 4)", () => {
       rata_rata_persen_gurem_pangan: 0,
       total_usaha_tanaman_pangan: 0,
     });
-    render(<App />);
+    await renderApp();
     expect(
       await screen.findByText("Tidak ada kecamatan yang cocok dengan filter"),
     ).toBeInTheDocument();
@@ -160,7 +175,7 @@ describe("App (kerangka Tahap 4)", () => {
   });
 
   it("berpindah ke tab Jelajah dan Bukti lewat tombol Riset", async () => {
-    render(<App />);
+    await renderApp();
     fireEvent.click(screen.getByRole("button", { name: "Riset" }));
     await waitFor(() =>
       expect(

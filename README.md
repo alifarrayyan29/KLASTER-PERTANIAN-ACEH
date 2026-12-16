@@ -138,9 +138,12 @@ npm run dev
 
 Buka <http://localhost:5173>. Pemeriksaan cepat backend:
 <http://localhost:8000/health>; dokumentasi API interaktif:
-<http://localhost:8000/docs>. Filter dan tab tersimpan di query string URL
-sehingga tautan dapat dibagikan, misalnya
-`http://localhost:5173/?kabupaten=Aceh+Selatan&klaster=2`.
+<http://localhost:8000/docs>. Portal memiliki rute `/` (beranda),
+`/layanan` (daftar layanan), dan `/layanan/pertanian` (dashboard). Tautan
+lama `/?tab=...` otomatis dialihkan ke `/layanan/pertanian?tab=...` dengan
+query string utuh. Filter dan tab tersimpan di query string URL sehingga
+tautan dapat dibagikan, misalnya
+`http://localhost:5173/layanan/pertanian?kabupaten=Aceh+Selatan&klaster=2`.
 
 ## Menjalankan pengujian
 
@@ -168,7 +171,9 @@ backend/            API FastAPI, model SQLAlchemy, migrasi Alembic, pengujian py
   tests/            pengujian backend
 frontend/           aplikasi React + Vite + TypeScript + Tailwind (sejajar backend)
   src/api.ts        klien API tipis (AbortSignal)
-  src/App.tsx       komposisi halaman dan filter global
+  src/router.tsx    peta rute portal (createBrowserRouter di main.tsx)
+  src/layouts/      PortalLayout (header, navigasi, footer, Outlet)
+  src/pages/        BerandaPage, DaftarLayananPage, DashboardPertanianPage, TidakDitemukanPage
   src/components/   Header, FilterBar, peta, grafik, tabel Halaman 2, dsb.
   src/lib/          format.ts, filters.ts, charts.ts, map.ts, temuan.ts
   src/constants.ts  warna klaster/subsektor dan konstanta radius (satu sumber hex)
@@ -188,6 +193,12 @@ lama di ruang kerja dan tidak dibaca aplikasi; sumber seed hanya `data/raw/`.
   disajikan server statis/reverse proxy. Tetapkan `VITE_API_BASE_URL`
   (URL publik API) **sebelum** build, atau sajikan frontend dan API satu
   origin lewat reverse proxy.
+- **Fallback SPA:** router memakai `createBrowserRouter` dengan rute nyata
+  (`/layanan`, `/layanan/pertanian`, dst.), jadi server produksi wajib
+  mengarahkan semua rute non-`/api` ke `index.html` agar muat ulang halaman
+  di rute mana pun tidak menghasilkan 404. Contoh aturan Nginx (setelah
+  lokasi `/api` yang diteruskan ke backend):
+  `location / { try_files $uri $uri/ /index.html; }`.
 - **Backend:** jalankan dengan `uvicorn app.main:app` (di belakang proxy
   yang meneruskan HTTPS), dengan `DATABASE_URL` dari lingkungan server.
   Jalankan `alembic upgrade head` dan `scripts/seed.py` sekali saat

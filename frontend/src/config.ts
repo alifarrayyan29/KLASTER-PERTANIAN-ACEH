@@ -10,6 +10,9 @@ export interface AmbangGuremPangan {
 
 export interface AppConfig {
   appTitle: string;
+  portalNama: string;
+  portalDeskripsi: string;
+  portalAtribusi: string;
   namaPenyusun: string;
   ambangGuremPangan: AmbangGuremPangan;
   batasAtribusi: string;

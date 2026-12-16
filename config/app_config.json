@@ -1,5 +1,8 @@
 {
   "appTitle": "Empat Karakter Pertanian Aceh",
+  "portalNama": "Portal Data Pertanian Aceh",
+  "portalDeskripsi": "Satu pintu layanan data dan analisis pertanian Aceh berbasis Sensus Pertanian 2023 (BPS).",
+  "portalAtribusi": "Sumber data: BPS, Sensus Pertanian 2023",
   "namaPenyusun": "Cynthia Efendi",
   "ambangGuremPangan": {
     "rendahMax": 50.0,
