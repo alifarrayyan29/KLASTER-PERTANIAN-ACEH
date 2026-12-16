@@ -81,8 +81,7 @@ Satu berkas pusat untuk:
 - `appTitle` — judul aplikasi.
 - `ambangGuremPangan` — kategori gurem: Rendah ≤ 50,0; Sedang > 50,0–77,2;
   Tinggi > 77,2.
-- `namaPenyusun` — nama penyusun pada footer. **Masih placeholder**
-  (`[NAMA PENYUSUN]`) dan harus diisi pemilik sebelum publikasi.
+- `namaPenyusun` — nama penyusun pada footer (`Cynthia Efendi`).
 - `batasAtribusi` — teks atribusi batas wilayah pada kontrol atribusi peta.
 
 Peta **tidak** memakai tile eksternal; latarnya adalah batas kecamatan

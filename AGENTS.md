@@ -19,6 +19,7 @@ ATURAN WAJIB
 
 STACK (boleh diubah sebelum Tahap 0)
 - Backend: Python 3.11+, FastAPI, SQLAlchemy 2, Alembic, pandas (untuk seed)
+
 - Database: PostgreSQL (geometri disimpan sebagai JSONB berisi GeoJSON; PostGIS opsional)
 - Frontend: React + Vite + TypeScript, Tailwind CSS, Leaflet (peta), Recharts (grafik)
 - Pengujian: pytest (backend), Vitest (frontend)
