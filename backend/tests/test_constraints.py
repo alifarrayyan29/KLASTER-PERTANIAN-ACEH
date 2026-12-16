@@ -64,8 +64,8 @@ def test_skema_persis_tujuh_tabel() -> None:
         },
         "proses_cluster": {
             "id_proses", "id_sumber", "tahun", "jumlah_cluster", "algoritma",
-            "variansi_pca", "silhouette", "tanggal_proses", "status",
-            "diterbitkan_pada",
+            "variansi_pca", "silhouette", "pseudocount", "n_init",
+            "random_state", "tanggal_proses", "status", "diterbitkan_pada",
         },
         "ref_cluster": {"id_ref", "id_proses", "nomor_cluster", "nama_cluster", "deskripsi"},
         "hasil_cluster": {"id_hasil", "id_proses", "kode_wilayah", "nomor_cluster", "jarak_cluster"},

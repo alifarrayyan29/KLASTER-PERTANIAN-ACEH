@@ -136,6 +136,16 @@ lain (`draft`, `berjalan`, `selesai`, `gagal`) diabaikan endpoint publik;
 bila belum ada proses terbit, endpoint publik mengembalikan respons kosong
 terstruktur (bukan galat 500).
 
+### Reproduksi klaster (Tahap 14A)
+
+`backend/app/klaster.py` menyediakan fungsi murni `bangun_fitur` dan
+`hitung_klaster` untuk resep CLR + PCA 3 komponen + K-Means pada data mentah.
+Versi pustaka dikunci di `backend/pyproject.toml`: **numpy 2.5.5** dan
+**scikit-learn 1.10.0**. Hasil K-Means dapat berbeda pada versi lain; jangan
+mengganti versi tanpa menjalankan ulang `backend/tests/test_klaster.py`
+(acuan 290/290 kecamatan, sebaran 89/104/76/21, variansi PCA 0,789,
+silhouette 0,321).
+
 ### Membuat akun admin
 
 Setelah `alembic upgrade head`, buat atau perbarui akun admin lewat prompt

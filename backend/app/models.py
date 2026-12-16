@@ -115,6 +115,15 @@ class ProsesCluster(Base):
     algoritma: Mapped[str] = mapped_column(String, nullable=False)
     variansi_pca: Mapped[float] = mapped_column(Float, nullable=False)
     silhouette: Mapped[float] = mapped_column(Float, nullable=False)
+    pseudocount: Mapped[float] = mapped_column(
+        Float, nullable=False, default=0.5, server_default=text("0.5")
+    )
+    n_init: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=50, server_default=text("50")
+    )
+    random_state: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=42, server_default=text("42")
+    )
     tanggal_proses: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     status: Mapped[str] = mapped_column(String, nullable=False)
     diterbitkan_pada: Mapped[Optional[datetime]] = mapped_column(
