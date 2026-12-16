@@ -20,7 +20,7 @@ ATURAN WAJIB
 12. Rahasia (JWT_SECRET, sandi admin, token) tidak pernah masuk git; .env.example hanya berisi kunci tanpa nilai rahasia.
 
 STACK (boleh diubah sebelum Tahap 0)
-- Backend: Python 3.11+, FastAPI, SQLAlchemy 2, Alembic, pandas (untuk seed), pustaka JWT dan hash sandi argon2 atau bcrypt (Tahap 12, dipilih di rencana tahap), numpy dan scikit-learn (Tahap 14A)
+- Backend: Python 3.11+, FastAPI, SQLAlchemy 2, Alembic, pandas (untuk seed), pustaka JWT dan hash sandi argon2 atau bcrypt (Tahap 12, dipilih di rencana tahap), python-multipart (unggah berkas impor, Tahap 13), numpy dan scikit-learn (Tahap 14A)
 
 - Database: PostgreSQL (geometri disimpan sebagai JSONB berisi GeoJSON; PostGIS opsional)
 - Frontend: React + Vite + TypeScript, Tailwind CSS, Leaflet (peta), Recharts (grafik), react-router-dom 6 (Tahap 11)

@@ -9,6 +9,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
 from app.admin import router_admin, router_login
+from app.admin_impor import router_impor
 from app.api import router as api_router
 from app.core.config import config, load_config
 
@@ -82,6 +83,7 @@ async def validation_exception_handler(
 
 app.include_router(api_router)
 app.include_router(router_login)
+app.include_router(router_impor)
 app.include_router(router_admin)
 
 

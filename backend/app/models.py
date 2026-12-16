@@ -137,6 +137,22 @@ class PenggunaAdmin(Base):
     )
 
 
+class RiwayatImpor(Base):
+    __tablename__ = "riwayat_impor"
+
+    id_impor: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    berkas: Mapped[str] = mapped_column(String, nullable=False)
+    tahun: Mapped[int] = mapped_column(Integer, nullable=False)
+    jumlah_baris: Mapped[int] = mapped_column(Integer, nullable=False)
+    id_sumber: Mapped[int] = mapped_column(
+        Integer, ForeignKey("sumber_data.id_sumber"), nullable=False
+    )
+    pengguna: Mapped[str] = mapped_column(String, nullable=False)
+    waktu: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=datetime.now
+    )
+
+
 class RefCluster(Base):
     __tablename__ = "ref_cluster"
 
