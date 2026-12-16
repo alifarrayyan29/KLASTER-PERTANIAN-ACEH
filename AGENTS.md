@@ -14,14 +14,16 @@ ATURAN WAJIB
 6. Satu tahap = satu commit git dengan pesan 'tahap N: ringkasan'.
 7. Tulis pengujian otomatis untuk semua Angka Acuan di docs/SPEC_DATA.md.
 8. Jangan menyalin aset gambar dari dashboard referensi (ilustrasi petani, rumput, batu, logo instansi). Pakai SVG/CSS buatan sendiri atau placeholder berlabel. Jangan menyalin teks asli referensi; pakai teks pada spesifikasi.
-9. Jangan menambah fitur di luar spesifikasi.
+9. Jangan menambah fitur di luar spesifikasi, termasuk bagian Portal, Admin, Siklus Status, Impor Data, dan Klaster di SPEC_TAMPILAN dan SPEC_DATA.
 10. Konfigurasi (judul, ambang kategori gurem, URL basemap) ditaruh di satu berkas konfigurasi, bukan ditulis berulang di kode.
+11. Uji lama tidak boleh diubah logikanya; hanya pembungkus render atau impor yang boleh disesuaikan.
+12. Rahasia (JWT_SECRET, sandi admin, token) tidak pernah masuk git; .env.example hanya berisi kunci tanpa nilai rahasia.
 
 STACK (boleh diubah sebelum Tahap 0)
-- Backend: Python 3.11+, FastAPI, SQLAlchemy 2, Alembic, pandas (untuk seed)
+- Backend: Python 3.11+, FastAPI, SQLAlchemy 2, Alembic, pandas (untuk seed), pustaka JWT dan hash sandi argon2 atau bcrypt (Tahap 12, dipilih di rencana tahap), numpy dan scikit-learn (Tahap 14A)
 
 - Database: PostgreSQL (geometri disimpan sebagai JSONB berisi GeoJSON; PostGIS opsional)
-- Frontend: React + Vite + TypeScript, Tailwind CSS, Leaflet (peta), Recharts (grafik)
+- Frontend: React + Vite + TypeScript, Tailwind CSS, Leaflet (peta), Recharts (grafik), react-router-dom 6 (Tahap 11)
 - Pengujian: pytest (backend), Vitest (frontend)
 - Struktur: /backend, /frontend, /data/raw, /docs, /scripts
 

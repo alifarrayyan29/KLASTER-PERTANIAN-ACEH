@@ -34,3 +34,19 @@ RESPONSIF DAN AKSESIBILITAS
 - Kontras teks memadai, dropdown berlabel, grafik punya teks alternatif, seluruh kontrol dapat dioperasikan dengan keyboard.
 - Tampilkan status memuat dan status galat yang jelas pada tiap komponen.
 
+PORTAL
+Peta rute:
+- `/` — halaman portal (beranda).
+- `/layanan` — daftar layanan.
+- `/layanan/pertanian` — dashboard 'Empat Karakter Pertanian Aceh' (Halaman 1 dan Halaman 2 pada spesifikasi ini).
+- `*` — halaman 404 untuk rute yang tidak dikenal.
+Alihan: `/?tab=...` dialihkan ke `/layanan/pertanian?tab=...` (parameter `tab` dipertahankan).
+
+ADMIN
+Peta rute:
+- `/admin/masuk` — halaman masuk admin.
+- `/admin` — halaman utama admin.
+- `/admin/impor` — halaman impor data.
+- `/admin/klaster` — halaman pengelolaan klaster.
+Tautan 'Admin' hanya muncul di footer.
+

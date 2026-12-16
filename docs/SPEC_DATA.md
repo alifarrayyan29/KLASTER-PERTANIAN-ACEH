@@ -36,3 +36,25 @@ ANGKA ACUAN (jadikan pengujian otomatis)
 - Kecamatan per klaster (0/1/2/3) di tujuh kabupaten itu: Aceh Utara 17/9/0/1; Aceh Timur 10/11/3/0; Aceh Besar 12/9/2/0; Pidie 16/7/0/0; Aceh Selatan 5/4/9/0; Bireuen 5/12/0/0; Aceh Tenggara 8/4/4/0.
 - PROSES_CLUSTER: variansi_pca 0,789 dan silhouette 0,321.
 
+SIKLUS STATUS PROSES_CLUSTER
+- Status yang sah: `draft`, `berjalan`, `selesai`, `terbit`, `gagal`.
+- Dashboard publik hanya membaca proses berstatus `terbit`.
+- Hanya boleh ada satu proses berstatus `terbit` per tahun.
+
+IMPOR DATA
+- Format unggahan: CSV UTF-8 saja (BOM diterima), pemisah koma, baris pertama header, maksimal 10 MB. XLSX dan format lain ditolak.
+- Format panjang, satu baris per (wilayah, subsektor, tahun). Kolom wajib: kode_wilayah (teks), subsektor (nama sesuai JENIS_SUBSEKTOR), tahun (bilangan bulat), jumlah_usaha, jumlah_gurem.
+- Aturan validasi: kode_wilayah harus ada di WILAYAH tingkat kecamatan; subsektor harus ada di JENIS_SUBSEKTOR; jumlah_usaha dan jumlah_gurem bilangan bulat >= 0; jumlah_gurem <= jumlah_usaha; tidak ada duplikat (kode_wilayah, id_subsektor, tahun) dalam berkas.
+- Sumber data wajib: id_sumber di DATA_USAHA_PERTANIAN bersifat NOT NULL. Saat komit, admin menyertakan SALAH SATU: id_sumber yang sudah ada di SUMBER_DATA, atau sumber_baru (nama_dataset, instansi, url_sumber opsional) yang membuat baris SUMBER_DATA baru dengan tanggal_akses hari komit dalam transaksi yang sama. Keduanya kosong atau keduanya terisi ditolak.
+- Konflik dengan data yang sudah ada: mode 'tolak' (bawaan) atau 'timpa'; 'timpa' ditolak bila tahun itu sudah punya proses klaster berstatus 'terbit'.
+- Komit berjalan dalam satu transaksi; gagal sebagian berarti rollback total.
+
+RESEP KLASTER
+- Fitur: 10 indikator berurutan `usaha_tanaman_pangan`, `usaha_hortikultura`, `usaha_perkebunan`, `usaha_peternakan`, `usaha_perikanan`, lalu `gurem_tanaman_pangan`, `gurem_hortikultura`, `gurem_perkebunan`, `gurem_peternakan`, `gurem_perikanan`.
+- Tambahkan pseudocount 0,5 pada seluruh 10 kolom, lalu normalisasi per baris (bagi tiap nilai dengan jumlah baris).
+- CLR = ln(p) - rata-rata ln(p) per baris.
+- PCA 3 komponen dijalankan langsung pada matriks CLR tanpa StandardScaler.
+- KMeans(n_init=50, random_state=42) dijalankan pada skor PCA.
+- `jarak_cluster` = jarak Euklides titik (pc1, pc2, pc3) ke rata-rata (pc1, pc2, pc3) anggota klaster yang sama.
+- Hasil acuan 2023 (k = 4): jumlah kecamatan per klaster 89/104/76/21 (klaster 0/1/2/3), variansi_pca 0,789, silhouette 0,321.
+
