@@ -1,12 +1,17 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getKecamatanTabel, type TabelKecamatanParams } from "../api";
+import {
+  getKecamatan,
+  getKecamatanTabel,
+  type TabelKecamatanParams,
+} from "../api";
 import { FILTER_AWAL } from "../lib/filters";
 import KecamatanTable from "./KecamatanTable";
 
 vi.mock("../api", () => ({
   getKecamatanTabel: vi.fn(),
+  getKecamatan: vi.fn(),
 }));
 
 const baris = (kode: string, nama: string, kabupaten: string) => ({
@@ -157,6 +162,51 @@ describe("KecamatanTable", () => {
         expect.any(AbortSignal),
       ),
     );
+  });
+
+  it("mengunduh CSV tabel kecamatan dan ringkasan klaster sesuai tahun aktif", async () => {
+    vi.mocked(getKecamatan).mockResolvedValue([
+      baris("1103070", "Sawang", "Aceh Selatan"),
+      baris("1111010", "Sawang", "Aceh Utara"),
+    ]);
+    const createObjectURL = vi.fn((_blob: Blob) => "blob:uji");
+    const revokeObjectURL = vi.fn();
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => {});
+    vi.stubGlobal("URL", {
+      ...URL,
+      createObjectURL,
+      revokeObjectURL,
+    });
+    try {
+      render(
+        <KecamatanTable
+          filters={{ ...FILTER_AWAL, kabupaten: "Aceh Utara" }}
+          profil={profil}
+          onResetFilters={vi.fn()}
+          tahun={2024}
+        />,
+      );
+      await screen.findAllByText("Sawang");
+      fireEvent.click(screen.getByRole("button", { name: "Unduh CSV" }));
+
+      await waitFor(() =>
+        expect(getKecamatan).toHaveBeenCalledWith(
+          { ...FILTER_AWAL, kabupaten: "Aceh Utara" },
+          undefined,
+          2024,
+        ),
+      );
+      await waitFor(() => expect(createObjectURL).toHaveBeenCalledTimes(1));
+      expect(click).toHaveBeenCalled();
+      expect(revokeObjectURL).toHaveBeenCalledWith("blob:uji");
+      const blob = vi.mocked(createObjectURL).mock.calls[0][0] as Blob;
+      expect(blob.type).toContain("text/csv");
+    } finally {
+      click.mockRestore();
+      vi.unstubAllGlobals();
+    }
   });
 
   it("menampilkan keadaan kosong global dengan tombol Atur ulang", async () => {

@@ -508,7 +508,7 @@ export default function DashboardPertanianPage() {
               filters={filters}
               profil={profil}
               onResetFilters={handleReset}
-              tahun={tahun ?? undefined}
+              tahun={tahun ?? metode?.tahun ?? undefined}
             />
             <div className="grid items-start gap-4 xl:grid-cols-[1fr_1.5fr]">
               <ModelMetricsCard

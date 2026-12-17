@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 
 import {
+  getKecamatan,
   getKecamatanTabel,
   type FilterState,
   type ProfilKlaster,
   type TabelKecamatan,
   type UrutanTabel,
 } from "../api";
+import { buatCsvDashboard, unduhTeksCsv } from "../lib/csv";
 import { formatAngkaId, formatPersenId } from "../lib/format";
 import ErrorBox from "./ErrorBox";
 import { warnaKlaster } from "../lib/map";
@@ -46,6 +48,8 @@ export default function KecamatanTable({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [muatUlang, setMuatUlang] = useState(0);
+  const [mengunduh, setMengunduh] = useState(false);
+  const [unduhError, setUnduhError] = useState<string | null>(null);
 
   const namaKlaster = new Map(
     profil.map((item) => [item.nomor_cluster, item.nama_cluster]),
@@ -106,6 +110,23 @@ export default function KecamatanTable({
 
   const kosongGlobal = !loading && tabel !== null && tabel.total === 0 && !cari.trim();
 
+  const handleUnduh = async () => {
+    setMengunduh(true);
+    setUnduhError(null);
+    try {
+      const rows = await getKecamatan(filters, undefined, tahun);
+      const isi = buatCsvDashboard(rows, profil, { tahun, cari });
+      const namaBerkas = `data-pertanian-aceh${tahun ? `-${tahun}` : ""}.csv`;
+      unduhTeksCsv(namaBerkas, isi);
+    } catch (err: unknown) {
+      setUnduhError(
+        err instanceof Error ? err.message : "Gagal mengunduh data.",
+      );
+    } finally {
+      setMengunduh(false);
+    }
+  };
+
   return (
     <section
       aria-label="Tabel kecamatan"
@@ -120,21 +141,31 @@ export default function KecamatanTable({
               : "Memuat tabel…"}
           </p>
         </div>
-        <div>
-          <label htmlFor="cari-tabel" className="mb-1 block text-sm font-semibold text-hijauTua">
-            Cari di tabel
-          </label>
-          <input
-            id="cari-tabel"
-            type="search"
-            value={cari}
-            placeholder="Nama kecamatan atau kabupaten"
-            onChange={(event) => {
-              setCari(event.target.value);
-              setPage(1);
-            }}
-            className="w-64 max-w-full rounded-lg border-2 border-hijauMenengah bg-white px-3 py-2 text-hijauTua shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-hijauMenengah"
-          />
+        <div className="flex flex-wrap items-end gap-3">
+          <div>
+            <label htmlFor="cari-tabel" className="mb-1 block text-sm font-semibold text-hijauTua">
+              Cari di tabel
+            </label>
+            <input
+              id="cari-tabel"
+              type="search"
+              value={cari}
+              placeholder="Nama kecamatan atau kabupaten"
+              onChange={(event) => {
+                setCari(event.target.value);
+                setPage(1);
+              }}
+              className="w-64 max-w-full rounded-lg border-2 border-hijauMenengah bg-white px-3 py-2 text-hijauTua shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-hijauMenengah"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={handleUnduh}
+            disabled={mengunduh || loading}
+            className="rounded-lg bg-hijauMenengah px-3.5 py-2 font-semibold text-white shadow-sm transition hover:bg-hijauTua disabled:cursor-wait disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-hijauMenengah"
+          >
+            {mengunduh ? "Mengunduh…" : "Unduh CSV"}
+          </button>
         </div>
       </div>
 
@@ -145,6 +176,8 @@ export default function KecamatanTable({
           className="mt-3"
         />
       )}
+
+      {unduhError && <ErrorBox message={unduhError} className="mt-3" />}
 
       {kosongGlobal ? (
         <div className="py-8 text-center">
