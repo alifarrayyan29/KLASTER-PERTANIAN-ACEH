@@ -80,6 +80,10 @@ vi.mock("./api", () => ({
     tanggal_proses: "2023-01-01T00:00:00",
     status: "selesai",
   })),
+  getTahun: vi.fn(async () => ({
+    daftar_tahun: [2023, 2024],
+    tahun_bawaan: 2024,
+  })),
 }));
 
 function renderDi(initialEntry: string) {
@@ -119,17 +123,23 @@ describe("Router portal (Tahap 11)", () => {
     expect(screen.getByText("12.345")).toBeInTheDocument();
   });
 
-  it("menampilkan Daftar Layanan dengan satu kartu aktif dan layanan lain tidak dapat diklik", () => {
+  it("menampilkan Daftar Layanan dengan kartu dashboard per tahun terbit dan layanan lain tidak dapat diklik", async () => {
     const router = renderDi("/layanan");
 
     expect(router.state.location.pathname).toBe("/layanan");
     expect(
       screen.getByRole("heading", { name: "Daftar Layanan" }),
     ).toBeInTheDocument();
-    const tautanAktif = screen.getByRole("link", {
-      name: "Dashboard Usaha Pertanian",
+    const tautan2024 = await screen.findByRole("link", {
+      name: "Dashboard Usaha Pertanian 2024",
     });
-    expect(tautanAktif).toHaveAttribute("href", "/layanan/pertanian");
+    expect(tautan2024).toHaveAttribute(
+      "href",
+      "/layanan/pertanian?tahun=2024",
+    );
+    expect(
+      screen.getByRole("link", { name: "Dashboard Usaha Pertanian 2023" }),
+    ).toHaveAttribute("href", "/layanan/pertanian?tahun=2023");
     expect(screen.getAllByText("Segera hadir")).toHaveLength(2);
     expect(
       screen.queryByRole("link", { name: "Peta Tematik Komoditas" }),
@@ -139,7 +149,23 @@ describe("Router portal (Tahap 11)", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("menavigasi Beranda -> Layanan -> Dashboard Pertanian", async () => {
+  it("menampilkan kartu dashboard untuk tahun terbit baru secara otomatis", async () => {
+    vi.mocked(api.getTahun).mockResolvedValueOnce({
+      daftar_tahun: [2023, 2024, 2025],
+      tahun_bawaan: 2025,
+    });
+    renderDi("/layanan");
+
+    const tautan2025 = await screen.findByRole("link", {
+      name: "Dashboard Usaha Pertanian 2025",
+    });
+    expect(tautan2025).toHaveAttribute(
+      "href",
+      "/layanan/pertanian?tahun=2025",
+    );
+  });
+
+  it("menavigasi Beranda -> Layanan -> Dashboard Pertanian tahun 2024", async () => {
     const router = renderDi("/");
 
     fireEvent.click(screen.getByRole("link", { name: "Lihat layanan" }));
@@ -149,7 +175,9 @@ describe("Router portal (Tahap 11)", () => {
     expect(router.state.location.pathname).toBe("/layanan");
 
     fireEvent.click(
-      screen.getByRole("link", { name: "Dashboard Usaha Pertanian" }),
+      await screen.findByRole("link", {
+        name: "Dashboard Usaha Pertanian 2024",
+      }),
     );
     expect(
       await screen.findByRole("heading", {
@@ -157,6 +185,10 @@ describe("Router portal (Tahap 11)", () => {
       }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/layanan/pertanian");
+    expect(router.state.location.search).toBe("?tahun=2024");
+    await waitFor(() =>
+      expect(api.getMetode).toHaveBeenCalledWith(expect.any(AbortSignal), 2024),
+    );
   });
 
   it("menandai tautan header aktif sesuai rute", () => {

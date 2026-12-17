@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { getKecamatan, queryFilters, type FilterState } from "./api";
+import {
+  getKecamatan,
+  getRingkasan,
+  getTahun,
+  queryFilters,
+  type FilterState,
+} from "./api";
 
 const dasar: FilterState = {
   q: "",
@@ -41,6 +47,36 @@ describe("logika filter kode", () => {
       const init = fetchMock.mock.calls[0][1] as unknown as RequestInit;
       expect(init.signal).toBe(controller.signal);
       expect(String(fetchMock.mock.calls[0][0])).toContain("kode=1101051");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("mengirim parameter tahun ke endpoint dashboard", async () => {
+    const fetchMock = vi.fn(async (..._args: unknown[]) => ({
+      ok: true,
+      json: async () => ({}),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      await getRingkasan(dasar, undefined, 2024);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(String(fetchMock.mock.calls[0][0])).toContain("tahun=2024");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("memuat daftar tahun terbit dari /api/tahun", async () => {
+    const fetchMock = vi.fn(async (..._args: unknown[]) => ({
+      ok: true,
+      json: async () => ({ daftar_tahun: [2024], tahun_bawaan: 2024 }),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const hasil = await getTahun();
+      expect(hasil).toEqual({ daftar_tahun: [2024], tahun_bawaan: 2024 });
+      expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/api\/tahun$/);
     } finally {
       vi.unstubAllGlobals();
     }

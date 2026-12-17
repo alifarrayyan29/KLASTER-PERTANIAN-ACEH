@@ -1,4 +1,8 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+
+import { getTahun, type InfoTahun } from "../api";
+import ErrorBox from "../components/ErrorBox";
 
 export interface Layanan {
   id: string;
@@ -9,14 +13,6 @@ export interface Layanan {
 }
 
 export const daftarLayanan: Layanan[] = [
-  {
-    id: "dashboard-usaha-pertanian",
-    nama: "Dashboard Usaha Pertanian",
-    deskripsi:
-      "Pengelompokan 290 kecamatan di 23 kabupaten/kota Aceh ke dalam 4 klaster karakter pertanian beserta tabel kecamatan dan bukti model.",
-    status: "aktif",
-    alamat: "/layanan/pertanian",
-  },
   {
     id: "peta-tematik-komoditas",
     nama: "Peta Tematik Komoditas",
@@ -31,7 +27,56 @@ export const daftarLayanan: Layanan[] = [
   },
 ];
 
+function layananDashboard(tahun: number): Layanan {
+  return {
+    id: `dashboard-usaha-pertanian-${tahun}`,
+    nama: `Dashboard Usaha Pertanian ${tahun}`,
+    deskripsi: `Pengelompokan 290 kecamatan di 23 kabupaten/kota Aceh ke dalam 4 klaster karakter pertanian tahun ${tahun} beserta tabel kecamatan dan bukti model.`,
+    status: "aktif",
+    alamat: `/layanan/pertanian?tahun=${tahun}`,
+  };
+}
+
 export default function DaftarLayananPage() {
+  const [info, setInfo] = useState<InfoTahun | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [muatUlang, setMuatUlang] = useState(0);
+
+  useEffect(() => {
+    let aktif = true;
+    const controller = new AbortController();
+    setLoading(true);
+    getTahun(controller.signal)
+      .then((data) => {
+        if (aktif) {
+          setInfo(data);
+          setError(null);
+        }
+      })
+      .catch((err: unknown) => {
+        if (aktif && !controller.signal.aborted) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Gagal memuat daftar layanan.",
+          );
+        }
+      })
+      .finally(() => {
+        if (aktif) setLoading(false);
+      });
+    return () => {
+      aktif = false;
+      controller.abort();
+    };
+  }, [muatUlang]);
+
+  const tahunTersedia = info
+    ? [...info.daftar_tahun].sort((a, b) => b - a)
+    : [];
+  const layananAktif = tahunTersedia.map(layananDashboard);
+
   return (
     <main className="mx-auto max-w-[1440px] space-y-6 px-4 py-8 lg:px-8">
       <div>
@@ -42,8 +87,30 @@ export default function DaftarLayananPage() {
         </p>
       </div>
 
+      {error && (
+        <ErrorBox
+          message={error}
+          onRetry={() => setMuatUlang((n) => n + 1)}
+        />
+      )}
+
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {daftarLayanan.map((layanan) =>
+        {loading && (
+          <p
+            role="status"
+            className="rounded-3xl border border-hijauMenengah/20 bg-white p-6 text-sm text-hijauMenengah shadow-sm"
+          >
+            Memuat daftar tahun terbit…
+          </p>
+        )}
+
+        {!loading && !error && layananAktif.length === 0 && (
+          <p className="rounded-3xl border border-dashed border-hijauMenengah/30 bg-white/60 p-6 text-sm text-hijauMenengah">
+            Belum ada dashboard usaha pertanian yang berstatus terbit.
+          </p>
+        )}
+
+        {[...layananAktif, ...daftarLayanan].map((layanan) =>
           layanan.status === "aktif" && layanan.alamat ? (
             <Link
               key={layanan.id}

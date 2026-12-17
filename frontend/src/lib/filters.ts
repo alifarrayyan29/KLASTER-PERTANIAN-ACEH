@@ -37,6 +37,7 @@ export function filterAktif(filters: FilterState): boolean {
 export function filterKeQueryString(
   filters: FilterState,
   tab: TabAktif = "gambaran",
+  tahun: number | null = null,
 ): string {
   const params = new URLSearchParams();
   if (filters.q.trim()) params.set("q", filters.q.trim());
@@ -44,6 +45,7 @@ export function filterKeQueryString(
   if (filters.klaster !== "") params.set("klaster", filters.klaster);
   if (filters.kategori_gurem) params.set("kategori_gurem", filters.kategori_gurem);
   if (filters.kode) params.set("kode", filters.kode);
+  if (tahun !== null) params.set("tahun", String(tahun));
   if (tab === "jelajah") params.set("tab", "jelajah");
   return params.toString();
 }
@@ -77,6 +79,15 @@ export function tabDariQueryString(
   input: string | URLSearchParams,
 ): TabAktif {
   return paramDari(input, "tab") === "jelajah" ? "jelajah" : "gambaran";
+}
+
+export function tahunDariQueryString(
+  input: string | URLSearchParams,
+): number | null {
+  const mentah = paramDari(input, "tahun");
+  if (!/^\d{4}$/.test(mentah)) return null;
+  const tahun = Number(mentah);
+  return tahun >= 1900 && tahun <= 2100 ? tahun : null;
 }
 
 export function keadaanDariQueryString(input: string | URLSearchParams): {

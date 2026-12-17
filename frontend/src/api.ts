@@ -39,6 +39,11 @@ export interface Ringkasan {
   total_usaha_tanaman_pangan: number;
 }
 
+export interface InfoTahun {
+  daftar_tahun: number[];
+  tahun_bawaan: number | null;
+}
+
 export interface TitikKecamatan {
   kode: string;
   nama: string;
@@ -74,6 +79,7 @@ export interface TabelKecamatanParams {
   arah?: "asc" | "desc";
   page?: number;
   per_halaman?: number;
+  tahun?: number;
 }
 
 export interface TabelKecamatan {
@@ -140,10 +146,15 @@ export function queryFilters(filters: FilterState): URLSearchParams {
 interface FetchOptions {
   filters?: FilterState;
   signal?: AbortSignal;
+  tahun?: number | null;
 }
 
 async function fetchJson<T>(path: string, options: FetchOptions = {}): Promise<T> {
-  const query = options.filters ? queryFilters(options.filters).toString() : "";
+  const params = options.filters
+    ? queryFilters(options.filters)
+    : new URLSearchParams();
+  if (options.tahun != null) params.set("tahun", String(options.tahun));
+  const query = params.toString();
   const url = `${API_BASE_URL}${path}${query ? `?${query}` : ""}`;
   let response: Response;
   try {
@@ -160,60 +171,82 @@ async function fetchJson<T>(path: string, options: FetchOptions = {}): Promise<T
   return (await response.json()) as T;
 }
 
-export function getFilterOpsi(signal?: AbortSignal): Promise<FilterOpsi> {
-  return fetchJson<FilterOpsi>("/api/filter-opsi", { signal });
+export function getTahun(signal?: AbortSignal): Promise<InfoTahun> {
+  return fetchJson<InfoTahun>("/api/tahun", { signal });
+}
+
+export function getFilterOpsi(
+  signal?: AbortSignal,
+  tahun?: number | null,
+): Promise<FilterOpsi> {
+  return fetchJson<FilterOpsi>("/api/filter-opsi", { signal, tahun });
 }
 
 export function getRingkasan(
   filters: FilterState,
   signal?: AbortSignal,
+  tahun?: number | null,
 ): Promise<Ringkasan> {
-  return fetchJson<Ringkasan>("/api/ringkasan", { filters, signal });
+  return fetchJson<Ringkasan>("/api/ringkasan", { filters, signal, tahun });
 }
 
-export function getMetode(signal?: AbortSignal): Promise<Metode> {
-  return fetchJson<Metode>("/api/metode", { signal });
+export function getMetode(
+  signal?: AbortSignal,
+  tahun?: number | null,
+): Promise<Metode> {
+  return fetchJson<Metode>("/api/metode", { signal, tahun });
 }
 
 export function getKomposisiKabupaten(
   filters: FilterState,
   signal?: AbortSignal,
+  tahun?: number | null,
 ): Promise<KomposisiKabupaten[]> {
   return fetchJson<KomposisiKabupaten[]>("/api/komposisi-kabupaten", {
     filters,
     signal,
+    tahun,
   });
 }
 
 export function getSubsektorDominan(
   filters: FilterState,
   signal?: AbortSignal,
+  tahun?: number | null,
 ): Promise<SubsektorDominan[]> {
   return fetchJson<SubsektorDominan[]>("/api/subsektor-dominan", {
     filters,
     signal,
+    tahun,
   });
 }
 
 export function getTemuan(
   filters: FilterState,
   signal?: AbortSignal,
+  tahun?: number | null,
 ): Promise<Temuan> {
-  return fetchJson<Temuan>("/api/temuan", { filters, signal });
+  return fetchJson<Temuan>("/api/temuan", { filters, signal, tahun });
 }
 
 /** Semua batas kecamatan tanpa filter — untuk lapisan latar peta (dipanggil sekali). */
 export function getBatas(
   signal?: AbortSignal,
+  tahun?: number | null,
 ): Promise<BatasFeatureCollection> {
-  return fetchJson<BatasFeatureCollection>("/api/batas", { signal });
+  return fetchJson<BatasFeatureCollection>("/api/batas", { signal, tahun });
 }
 
 export function getKecamatan(
   filters: FilterState,
   signal?: AbortSignal,
+  tahun?: number | null,
 ): Promise<TitikKecamatan[]> {
-  return fetchJson<TitikKecamatan[]>("/api/kecamatan", { filters, signal });
+  return fetchJson<TitikKecamatan[]>("/api/kecamatan", {
+    filters,
+    signal,
+    tahun,
+  });
 }
 
 export function getKecamatanTabel(
@@ -228,6 +261,7 @@ export function getKecamatanTabel(
   if (params.page !== undefined) query.set("page", String(params.page));
   if (params.per_halaman !== undefined)
     query.set("per_halaman", String(params.per_halaman));
+  if (params.tahun !== undefined) query.set("tahun", String(params.tahun));
   const url = `${API_BASE_URL}/api/kecamatan/tabel?${query.toString()}`;
   return fetch(url, { signal })
     .then(async (response) => {
@@ -246,9 +280,11 @@ export function getKecamatanTabel(
 export function getProfilKlaster(
   filters: FilterState,
   signal?: AbortSignal,
+  tahun?: number | null,
 ): Promise<ProfilKlaster[]> {
   return fetchJson<ProfilKlaster[]>("/api/profil-klaster", {
     filters: { ...filters, klaster: "" },
     signal,
+    tahun,
   });
 }

@@ -5,6 +5,7 @@ import {
   filterDariQueryString,
   filterKeQueryString,
   keadaanDariQueryString,
+  tahunDariQueryString,
   type FilterState,
 } from "./filters";
 
@@ -47,5 +48,14 @@ describe("lib/filters query string", () => {
     expect(
       filterDariQueryString("klaster=3").klaster,
     ).toBe("3");
+  });
+
+  it("menyimpan dan membaca tahun dari query string", () => {
+    const qs = filterKeQueryString(lengkap, "gambaran", 2024);
+    expect(qs).toContain("tahun=2024");
+    expect(filterDariQueryString(qs)).toEqual(lengkap);
+    expect(tahunDariQueryString(`?${qs}`)).toBe(2024);
+    expect(tahunDariQueryString("?tahun=abc")).toBeNull();
+    expect(tahunDariQueryString("?tahun=1800")).toBeNull();
   });
 });

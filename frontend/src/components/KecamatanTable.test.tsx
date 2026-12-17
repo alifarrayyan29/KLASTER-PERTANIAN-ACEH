@@ -140,6 +140,25 @@ describe("KecamatanTable", () => {
     );
   });
 
+  it("meneruskan tahun ke permintaan tabel bila diberikan", async () => {
+    render(
+      <KecamatanTable
+        filters={FILTER_AWAL}
+        profil={profil}
+        onResetFilters={vi.fn()}
+        tahun={2024}
+      />,
+    );
+    await screen.findAllByText("Sawang");
+    await waitFor(() =>
+      expect(getKecamatanTabel).toHaveBeenCalledWith(
+        FILTER_AWAL,
+        expect.objectContaining({ tahun: 2024 }),
+        expect.any(AbortSignal),
+      ),
+    );
+  });
+
   it("menampilkan keadaan kosong global dengan tombol Atur ulang", async () => {
     vi.mocked(getKecamatanTabel).mockResolvedValue({
       data: [],

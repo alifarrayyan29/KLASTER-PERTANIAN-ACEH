@@ -15,6 +15,7 @@ interface KecamatanTableProps {
   filters: FilterState;
   profil: ProfilKlaster[];
   onResetFilters: () => void;
+  tahun?: number;
 }
 
 type Arah = "asc" | "desc";
@@ -35,6 +36,7 @@ export default function KecamatanTable({
   filters,
   profil,
   onResetFilters,
+  tahun,
 }: KecamatanTableProps) {
   const [cari, setCari] = useState("");
   const [urut, setUrut] = useState<UrutanTabel>("nama");
@@ -65,6 +67,7 @@ export default function KecamatanTable({
         arah,
         page,
         per_halaman: PER_HALAMAN,
+        ...(tahun !== undefined ? { tahun } : {}),
       },
       controller.signal,
     )
@@ -89,7 +92,7 @@ export default function KecamatanTable({
       aktif = false;
       controller.abort();
     };
-  }, [filters, cari, urut, arah, page, muatUlang]);
+  }, [filters, cari, urut, arah, page, muatUlang, tahun]);
 
   const handleUrut = (key: UrutanTabel) => {
     if (key === urut) {

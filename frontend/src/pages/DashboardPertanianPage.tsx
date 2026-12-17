@@ -43,6 +43,7 @@ import {
   FILTER_AWAL,
   filterKeQueryString,
   keadaanDariQueryString,
+  tahunDariQueryString,
   type TabAktif,
 } from "../lib/filters";
 import { formatAngkaId } from "../lib/format";
@@ -54,6 +55,9 @@ export default function DashboardPertanianPage() {
   );
   const [filters, setFilters] = useState<FilterState>(keadaanAwal.filters);
   const [tabAktif, setTabAktif] = useState<TabAktif>(keadaanAwal.tab);
+  const [tahun] = useState<number | null>(() =>
+    tahunDariQueryString(location.search),
+  );
 
   const [opsi, setOpsi] = useState<FilterOpsi | null>(null);
   const [opsiError, setOpsiError] = useState<string | null>(null);
@@ -94,17 +98,17 @@ export default function DashboardPertanianPage() {
   // Sinkronkan filter+tab ke query string (replaceState: tanpa entri
   // history baru per ketikan) agar tautan dapat dibagikan/dibuka ulang.
   useEffect(() => {
-    const query = filterKeQueryString(filters, tabAktif);
+    const query = filterKeQueryString(filters, tabAktif, tahun);
     const url = query
       ? `${location.pathname}?${query}`
       : location.pathname;
     window.history.replaceState(null, "", url);
-  }, [filters, tabAktif, location.pathname]);
+  }, [filters, tabAktif, tahun, location.pathname]);
 
   useEffect(() => {
     let aktif = true;
     const controller = new AbortController();
-    getFilterOpsi(controller.signal)
+    getFilterOpsi(controller.signal, tahun)
       .then((data) => {
         if (aktif) setOpsi(data);
       })
@@ -121,12 +125,12 @@ export default function DashboardPertanianPage() {
       aktif = false;
       controller.abort();
     };
-  }, [muatUlang]);
+  }, [muatUlang, tahun]);
 
   useEffect(() => {
     let aktif = true;
     const controller = new AbortController();
-    getMetode(controller.signal)
+    getMetode(controller.signal, tahun)
       .then((data) => {
         if (aktif) setMetode(data);
       })
@@ -146,13 +150,13 @@ export default function DashboardPertanianPage() {
       aktif = false;
       controller.abort();
     };
-  }, [muatUlang]);
+  }, [muatUlang, tahun]);
 
   useEffect(() => {
     let aktif = true;
     const controller = new AbortController();
     setRingkasanLoading(true);
-    getRingkasan(filters, controller.signal)
+    getRingkasan(filters, controller.signal, tahun)
       .then((data) => {
         if (aktif) {
           setRingkasan(data);
@@ -175,7 +179,7 @@ export default function DashboardPertanianPage() {
       aktif = false;
       controller.abort();
     };
-  }, [filters, muatUlang]);
+  }, [filters, muatUlang, tahun]);
 
   // GeoJSON batas hanya dimuat bila peta tampil (tab Gambaran), sekali
   // berhasil lalu disimpan di memori; kegagalan tidak mengganggu titik.
@@ -183,7 +187,7 @@ export default function DashboardPertanianPage() {
     if (tabAktif !== "gambaran" || batasBerhasilRef.current) return;
     let aktif = true;
     const controller = new AbortController();
-    getBatas(controller.signal)
+    getBatas(controller.signal, tahun)
       .then((data) => {
         if (aktif) {
           batasBerhasilRef.current = true;
@@ -199,13 +203,13 @@ export default function DashboardPertanianPage() {
       aktif = false;
       controller.abort();
     };
-  }, [tabAktif, muatUlang]);
+  }, [tabAktif, muatUlang, tahun]);
 
   useEffect(() => {
     let aktif = true;
     const controller = new AbortController();
     setTitikLoading(true);
-    getKecamatan(filters, controller.signal)
+    getKecamatan(filters, controller.signal, tahun)
       .then((data) => {
         if (aktif) {
           setTitik(data);
@@ -226,14 +230,14 @@ export default function DashboardPertanianPage() {
       aktif = false;
       controller.abort();
     };
-  }, [filters, muatUlang]);
+  }, [filters, muatUlang, tahun]);
 
   // Profil diambil TANPA filter klaster, tetapi dengan filter lain.
   useEffect(() => {
     let aktif = true;
     const controller = new AbortController();
     setProfilLoading(true);
-    getProfilKlaster(filters, controller.signal)
+    getProfilKlaster(filters, controller.signal, tahun)
       .then((data) => {
         if (aktif) {
           setProfil(data);
@@ -256,13 +260,13 @@ export default function DashboardPertanianPage() {
       controller.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters.q, filters.kabupaten, filters.kategori_gurem, filters.kode, muatUlang]);
+  }, [filters.q, filters.kabupaten, filters.kategori_gurem, filters.kode, muatUlang, tahun]);
 
   useEffect(() => {
     let aktif = true;
     const controller = new AbortController();
     setKomposisiLoading(true);
-    getKomposisiKabupaten(filters, controller.signal)
+    getKomposisiKabupaten(filters, controller.signal, tahun)
       .then((data) => {
         if (aktif) {
           setKomposisi(data);
@@ -283,13 +287,13 @@ export default function DashboardPertanianPage() {
       aktif = false;
       controller.abort();
     };
-  }, [filters, muatUlang]);
+  }, [filters, muatUlang, tahun]);
 
   useEffect(() => {
     let aktif = true;
     const controller = new AbortController();
     setDominanLoading(true);
-    getSubsektorDominan(filters, controller.signal)
+    getSubsektorDominan(filters, controller.signal, tahun)
       .then((data) => {
         if (aktif) {
           setDominan(data);
@@ -310,13 +314,13 @@ export default function DashboardPertanianPage() {
       aktif = false;
       controller.abort();
     };
-  }, [filters, muatUlang]);
+  }, [filters, muatUlang, tahun]);
 
   useEffect(() => {
     let aktif = true;
     const controller = new AbortController();
     setTemuanLoading(true);
-    getTemuan(filters, controller.signal)
+    getTemuan(filters, controller.signal, tahun)
       .then((data) => {
         if (aktif) {
           setTemuan(data);
@@ -337,7 +341,7 @@ export default function DashboardPertanianPage() {
       aktif = false;
       controller.abort();
     };
-  }, [filters, muatUlang]);
+  }, [filters, muatUlang, tahun]);
 
   const handleFilterChange = (next: FilterState) => {
     // Mengetik manual pada kotak cari membatalkan kode titik terpilih,
@@ -503,6 +507,7 @@ export default function DashboardPertanianPage() {
               filters={filters}
               profil={profil}
               onResetFilters={handleReset}
+              tahun={tahun ?? undefined}
             />
             <div className="grid items-start gap-4 xl:grid-cols-[1fr_1.5fr]">
               <ModelMetricsCard

@@ -183,4 +183,20 @@ describe("App (kerangka Tahap 4)", () => {
       ).toBeInTheDocument(),
     );
   });
+
+  it("meneruskan tahun dari URL ke API dan mempertahankannya saat filter berubah", async () => {
+    window.history.replaceState(null, "", "/layanan/pertanian?tahun=2024");
+    await renderApp();
+
+    await waitFor(() =>
+      expect(vi.mocked(api.getMetode).mock.calls.at(-1)?.[1]).toBe(2024),
+    );
+    expect(vi.mocked(api.getRingkasan).mock.calls.at(-1)?.[2]).toBe(2024);
+
+    fireEvent.click(await screen.findByRole("button", { name: /Lumbung Pangan/ }));
+    await waitFor(() =>
+      expect(window.location.search).toContain("klaster=0"),
+    );
+    expect(window.location.search).toContain("tahun=2024");
+  });
 });
