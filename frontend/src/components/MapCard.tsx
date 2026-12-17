@@ -13,7 +13,7 @@ import {
   WARNA_GARIS_LATAR_BATAS,
   WARNA_ISI_LATAR_BATAS,
 } from "../constants";
-import { formatAngkaId } from "../lib/format";
+import { formatAngkaId, formatPersenId } from "../lib/format";
 import { radiusTitik, warnaKlaster } from "../lib/map";
 import ClusterList from "./ClusterList";
 import ErrorBox from "./ErrorBox";
@@ -23,6 +23,7 @@ interface MapCardProps {
   points: TitikKecamatan[];
   profil: ProfilKlaster[];
   selectedKlaster: string;
+  selectedKode?: string;
   onSelectKlaster: (nomorCluster: number) => void;
   onSelectPoint: (point: TitikKecamatan) => void;
   loading: boolean;
@@ -44,6 +45,7 @@ export default function MapCard({
   points,
   profil,
   selectedKlaster,
+  selectedKode,
   onSelectKlaster,
   onSelectPoint,
   loading,
@@ -108,8 +110,8 @@ export default function MapCard({
     if (!map || !layer) return;
     layer.clearLayers();
 
-    const namaByNomor = new Map(
-      profil.map((item) => [item.nomor_cluster, item.nama_cluster]),
+    const profilByNomor = new Map(
+      profil.map((item) => [item.nomor_cluster, item]),
     );
     const latlngs: L.LatLng[] = [];
     for (const point of points) {
@@ -123,15 +125,41 @@ export default function MapCard({
         fillColor: warnaKlaster(point.klaster),
         fillOpacity: 0.78,
       });
+      const infoKlaster =
+        point.klaster !== null ? profilByNomor.get(point.klaster) : undefined;
       const namaKlasterPoint =
         point.klaster !== null
-          ? (namaByNomor.get(point.klaster) ?? `Klaster ${point.klaster}`)
+          ? (infoKlaster?.nama_cluster ?? `Klaster ${point.klaster}`)
           : "Tanpa klaster";
+      const deskripsiKlaster =
+        infoKlaster?.deskripsi?.trim() || "Deskripsi klaster belum tersedia.";
+      const nomorKlaster =
+        point.klaster !== null ? `Klaster ${point.klaster}` : "Tanpa klaster";
       marker.bindTooltip(
         `<strong>${escapeHtml(point.nama)}</strong><br>${escapeHtml(point.kabupaten ?? "")}<br>${escapeHtml(namaKlasterPoint)}`,
       );
+      marker.bindPopup(
+        [
+          "<div>",
+          `<strong>${escapeHtml(point.nama)}</strong>`,
+          point.kabupaten
+            ? `<div>Kabupaten ${escapeHtml(point.kabupaten)}</div>`
+            : "",
+          `<div>${escapeHtml(nomorKlaster)} — ${escapeHtml(namaKlasterPoint)}</div>`,
+          `<div>${escapeHtml(deskripsiKlaster)}</div>`,
+          `<div>Total usaha: ${escapeHtml(formatAngkaId(point.total_usaha))}</div>`,
+          `<div>Gurem pangan: ${escapeHtml(
+            formatPersenId(point.persen_gurem_pangan, 2),
+          )} (${escapeHtml(point.kategori_gurem)})</div>`,
+          "</div>",
+        ].join(""),
+        { maxWidth: 280 },
+      );
       marker.on("click", () => onSelectPoint(point));
       marker.addTo(layer);
+      if (selectedKode && selectedKode === point.kode) {
+        marker.openPopup();
+      }
     }
 
     if (latlngs.length > 1) {
@@ -143,7 +171,7 @@ export default function MapCard({
     }
     // namaKlaster adalah penanda perubahan nama (tooltip) dari profil.
     void namaKlaster;
-  }, [points, profil, namaKlaster, onSelectPoint]);
+  }, [points, profil, namaKlaster, onSelectPoint, selectedKode]);
 
   return (
     <section

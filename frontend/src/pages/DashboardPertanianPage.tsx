@@ -446,6 +446,7 @@ export default function DashboardPertanianPage() {
                     points={titik}
                     profil={profil}
                     selectedKlaster={filters.klaster}
+                    selectedKode={filters.kode}
                     onSelectKlaster={handleSelectKlaster}
                     onSelectPoint={handleSelectPoint}
                     loading={titikLoading}

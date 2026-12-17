@@ -59,13 +59,17 @@ const profilTiruan: ProfilKlaster[] = [
   },
 ];
 
-function renderMap(batas: BatasFeatureCollection | null) {
+function renderMap(
+  batas: BatasFeatureCollection | null,
+  selectedKode?: string,
+) {
   return render(
     <MapCard
       batas={batas}
       points={titikTiruan}
       profil={profilTiruan}
       selectedKlaster=""
+      selectedKode={selectedKode}
       onSelectKlaster={() => {}}
       onSelectPoint={() => {}}
       loading={false}
@@ -103,6 +107,16 @@ describe("MapCard latar batas", () => {
     expect(
       container.querySelectorAll("path.leaflet-interactive"),
     ).toHaveLength(1);
+  });
+
+  it("menampilkan nama daerah dan deskripsi klaster pada popup titik terpilih", () => {
+    const { container } = renderMap(batasTiruan, "1101010");
+    const popup = container.querySelector(".leaflet-popup-content");
+    expect(popup?.textContent).toContain("Teupah Selatan");
+    expect(popup?.textContent).toContain("Simeulue");
+    expect(popup?.textContent).toContain("Lumbung Pangan");
+    expect(popup?.textContent).toContain("sentra tanaman pangan");
+    expect(popup?.textContent).toContain("Total usaha: 1.000");
   });
 
   it("konfigurasi dan kode peta tidak memakai URL tile eksternal", () => {
