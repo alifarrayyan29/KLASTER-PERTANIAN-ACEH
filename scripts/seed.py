@@ -54,8 +54,8 @@ SUBSEKTOR = [
 
 REF_CLUSTER = [
     (0, "Lumbung Pangan", "sentra tanaman pangan"),
-    (1, "Pangan-Peternakan-Perikanan", "wilayah pangan, peternakan, dan perikanan"),
-    (2, "Perkebunan Campuran Pesisir Barat-Selatan dan Kepulauan", "perkebunan pesisir barat-selatan dan kepulauan"),
+    (1, "Pangan Campuran", "wilayah pangan campuran"),
+    (2, "Perkebunan Campuran", "perkebunan campuran"),
     (3, "Perkebunan-Hortikultura Dataran Tinggi", "dataran tinggi"),
 ]
 

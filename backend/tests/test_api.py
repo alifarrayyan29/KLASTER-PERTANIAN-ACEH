@@ -172,14 +172,12 @@ def test_temuan_aturan(client) -> None:
             "pangan naik jadi 63,8%, mendekati rata-rata 59,25%."
         ),
         1: (
-            "Pilih Klaster 1: peta fokus ke wilayah pangan, peternakan, dan "
-            "perikanan dan gurem pangan naik jadi 75,3%, jauh di atas "
-            "rata-rata 59,25%."
+            "Pilih Klaster 1: peta fokus ke wilayah pangan campuran dan gurem "
+            "pangan naik jadi 75,3%, jauh di atas rata-rata 59,25%."
         ),
         2: (
-            "Pilih Klaster 2: peta fokus ke perkebunan pesisir barat-selatan "
-            "dan kepulauan dan gurem pangan turun jadi 42,4%, jauh di bawah "
-            "rata-rata 59,25%."
+            "Pilih Klaster 2: peta fokus ke perkebunan campuran dan gurem "
+            "pangan turun jadi 42,4%, jauh di bawah rata-rata 59,25%."
         ),
         3: (
             "Pilih Klaster 3: peta fokus ke dataran tinggi dan gurem pangan "

@@ -13,8 +13,8 @@ PENGISIAN DATABASE (scripts/seed.py, idempotent, aman dijalankan berulang)
 - PROSES_CLUSTER: 1 baris. tahun 2023, jumlah_cluster 4, algoritma 'K-Means pada skor PCA hasil transformasi CLR', variansi_pca 0.789, silhouette 0.321, status 'selesai'.
 - REF_CLUSTER (nomor_cluster, nama_cluster, deskripsi singkat untuk teks temuan):
   0, 'Lumbung Pangan', 'sentra tanaman pangan'
-  1, 'Pangan-Peternakan-Perikanan', 'wilayah pangan, peternakan, dan perikanan'
-  2, 'Perkebunan Campuran Pesisir Barat-Selatan dan Kepulauan', 'perkebunan pesisir barat-selatan dan kepulauan'
+  1, 'Pangan Campuran', 'wilayah pangan campuran'
+  2, 'Perkebunan Campuran', 'perkebunan campuran'
   3, 'Perkebunan-Hortikultura Dataran Tinggi', 'dataran tinggi'
 - HASIL_CLUSTER: 290 baris. nomor_cluster dari kolom klaster berkas 2. jarak_cluster = jarak Euklides titik (pc1, pc2, pc3) kecamatan ke rata-rata (pc1, pc2, pc3) seluruh anggota klaster yang sama.
 

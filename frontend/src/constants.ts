@@ -11,6 +11,16 @@ export const WARNA_KLASTER: Record<number, string> = {
 
 export const WARNA_KLASTER_DEFAULT = "#607D8B";
 
+/** Ikon tiap karakter, dipetakan menurut nomor klaster (bukan urutan daftar). */
+export type JenisIkonKlaster = "pangan" | "traktor" | "pohon" | "gunung";
+
+export const IKON_KLASTER: Record<number, JenisIkonKlaster> = {
+  0: "pangan",
+  1: "traktor",
+  2: "pohon",
+  3: "gunung",
+};
+
 /** Warna subsektor (SPEC_TAMPILAN) — satu-satunya sumber hex subsektor. */
 export const URUTAN_SUBSEKTOR = [
   "Tanaman Pangan",

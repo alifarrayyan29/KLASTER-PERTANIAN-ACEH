@@ -1,5 +1,5 @@
 import type { ProfilKlaster } from "../api";
-import { WARNA_KLASTER } from "../constants";
+import { IKON_KLASTER, WARNA_KLASTER } from "../constants";
 import { formatAngkaId } from "../lib/format";
 import { warnaKlaster } from "../lib/map";
 
@@ -9,7 +9,7 @@ interface ClusterListProps {
   onSelect: (nomorCluster: number) => void;
 }
 
-/** Ikon SVG buatan sendiri per karakter: pangan, traktor, ikan, gunung. */
+/** Ikon SVG buatan sendiri per karakter: pangan, traktor, pohon kelapa, gunung. */
 function ClusterIcon({ nomor }: { nomor: number }) {
   const common = {
     viewBox: "0 0 24 24",
@@ -21,8 +21,8 @@ function ClusterIcon({ nomor }: { nomor: number }) {
     strokeLinejoin: "round" as const,
     "aria-hidden": true,
   };
-  switch (nomor) {
-    case 0:
+  switch (IKON_KLASTER[nomor] ?? "gunung") {
+    case "pangan":
       return (
         <svg {...common}>
           <path d="M12 21v-8" />
@@ -31,7 +31,7 @@ function ClusterIcon({ nomor }: { nomor: number }) {
           <path d="M12 8c0-2 .8-3.4 2-4.5" />
         </svg>
       );
-    case 1:
+    case "traktor":
       return (
         <svg {...common}>
           <path d="M4 16h9l5-6h2v6" />
@@ -40,15 +40,19 @@ function ClusterIcon({ nomor }: { nomor: number }) {
           <circle cx="17.5" cy="17.5" r="1.8" />
         </svg>
       );
-    case 2:
+    case "pohon":
       return (
         <svg {...common}>
-          <path d="M3 12c3-4.5 7-7 11-7 2.5 0 4.5 1.2 6 3l1.5-3v14L20 16c-1.5 1.8-3.5 3-6 3-4 0-8-2.5-11-7z" />
-          <circle cx="8" cy="11" r="1" fill="white" stroke="none" />
-          <path d="M14 9c1.2 1.8 1.2 4.2 0 6" />
+          <path d="M11.5 21c.2-4 .8-6.8 2-9" />
+          <path d="M13.5 12c-2.6-2.6-5.6-3.1-8.5-2.1 1 2.9 3.5 4.4 6.5 4.2" />
+          <path d="M13.5 12c2.6-2.6 5.6-3.1 8.5-2.1-1 2.9-3.5 4.4-6.5 4.2" />
+          <path d="M13.5 12c-1.5-3.1-4-5-7-5.2 0 2.9 2 5.2 5 5.8" />
+          <path d="M13.5 12c1.5-3.1 4-5 7-5.2 0 2.9-2 5.2-5 5.8" />
+          <circle cx="15.8" cy="13.8" r="1.2" />
+          <circle cx="18" cy="14.4" r="1.1" />
         </svg>
       );
-    default:
+    case "gunung":
       return (
         <svg {...common}>
           <path d="M3 19l5.5-9 4 5.5L15 12l6 7z" />

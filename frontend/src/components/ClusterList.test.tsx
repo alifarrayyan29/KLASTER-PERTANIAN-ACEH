@@ -6,8 +6,8 @@ import ClusterList from "./ClusterList";
 
 const profilTiruan: ProfilKlaster[] = [
   { nomor_cluster: 0, nama_cluster: "Lumbung Pangan", deskripsi: "sentra tanaman pangan", jumlah_kecamatan: 89, komposisi_usaha_persen: {} },
-  { nomor_cluster: 1, nama_cluster: "Pangan-Peternakan-Perikanan", deskripsi: "wilayah pangan, peternakan, dan perikanan", jumlah_kecamatan: 104, komposisi_usaha_persen: {} },
-  { nomor_cluster: 2, nama_cluster: "Perkebunan Campuran Pesisir Barat-Selatan dan Kepulauan", deskripsi: "perkebunan pesisir barat-selatan dan kepulauan", jumlah_kecamatan: 76, komposisi_usaha_persen: {} },
+  { nomor_cluster: 1, nama_cluster: "Pangan Campuran", deskripsi: "wilayah pangan campuran", jumlah_kecamatan: 104, komposisi_usaha_persen: {} },
+  { nomor_cluster: 2, nama_cluster: "Perkebunan Campuran", deskripsi: "perkebunan campuran", jumlah_kecamatan: 76, komposisi_usaha_persen: {} },
   { nomor_cluster: 3, nama_cluster: "Perkebunan-Hortikultura Dataran Tinggi", deskripsi: "dataran tinggi", jumlah_kecamatan: 21, komposisi_usaha_persen: {} },
 ];
 
@@ -44,7 +44,7 @@ describe("ClusterList", () => {
       screen.getByRole("button", { name: /Lumbung Pangan/ }),
     ).toHaveAttribute("aria-pressed", "true");
     expect(
-      screen.getByRole("button", { name: /Pangan-Peternakan-Perikanan/ }),
+      screen.getByRole("button", { name: /Pangan Campuran/ }),
     ).toHaveAttribute("aria-pressed", "false");
   });
 });
