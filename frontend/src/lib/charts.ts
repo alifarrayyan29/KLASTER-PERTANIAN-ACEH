@@ -36,6 +36,7 @@ import { formatPersenId } from "./format";
 export interface BarisProfilKlaster {
   nama: string;
   nomor_cluster: number;
+  nama_cluster: string;
   kosong: boolean;
   [subsektor: string]: number | string | boolean;
 }
@@ -55,6 +56,7 @@ export function seriProfilKlaster(
       const row: BarisProfilKlaster = {
         nama: `Klaster ${item.nomor_cluster}`,
         nomor_cluster: item.nomor_cluster,
+        nama_cluster: item.nama_cluster,
         kosong: item.jumlah_kecamatan === 0,
       };
       URUTAN_SUBSEKTOR.forEach((nama) => {

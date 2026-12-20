@@ -90,7 +90,8 @@ export default function KabupatenStackCard({
 
       {error && <ErrorBox message={error} onRetry={onRetry} className="mt-3" />}
 
-      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1" aria-hidden="true">
+      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1" aria-hidden="true">
+        <span className="text-sm font-semibold text-hijauTua">Klaster:</span>
         {namaKlaster.map((nama, i) => (
           <span key={nama} className="inline-flex items-center gap-1.5 text-sm text-hijauTua">
             <span
