@@ -7,7 +7,7 @@ terminal dengan `scripts/buat_admin.py` (lihat bagian Akun admin).
 
 ## 1. Masuk, sesi, dan keluar
 
-1. Buka tautan **Admin** di footer aplikasi atau langsung ke
+1. Buka tautan **Admin** di navigasi atas aplikasi atau langsung ke
    `/admin/masuk`.
 2. Isi **Username** dan **Kata sandi**, lalu klik **Masuk**.
 3. Setelah berhasil Anda dibawa ke halaman **Ringkasan** (`/admin`).

@@ -250,7 +250,7 @@ Tautan lama `/?tab=...` otomatis dialihkan ke `/layanan/pertanian?tab=...`
 dengan query string utuh. Filter dan tab tersimpan di query string URL
 sehingga tautan dapat dibagikan, misalnya
 `http://localhost:5173/layanan/pertanian?kabupaten=Aceh+Selatan&klaster=2`.
-Tautan "Admin" hanya muncul di footer.
+Tautan "Admin" muncul di navigasi atas portal (sejajar Beranda dan Layanan).
 
 ### Endpoint API utama
 

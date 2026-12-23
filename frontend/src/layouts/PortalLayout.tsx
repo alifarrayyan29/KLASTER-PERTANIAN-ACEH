@@ -54,6 +54,9 @@ export default function PortalLayout() {
             <NavLink to="/layanan" className={kelasNav}>
               Layanan
             </NavLink>
+            <NavLink to="/admin" className={kelasNav}>
+              Admin
+            </NavLink>
           </nav>
         </div>
       </header>
@@ -64,17 +67,9 @@ export default function PortalLayout() {
 
       {!footerHalamanSendiri && (
         <footer className="mt-8 border-t border-hijauMenengah/20 bg-white/70">
-          <div className="mx-auto flex max-w-[1440px] flex-col gap-2 px-4 py-4 text-sm text-hijauMenengah sm:flex-row sm:items-center sm:justify-between lg:px-8">
-            <div className="space-y-1">
-              <p>{config.portalAtribusi}</p>
-              <p>Disusun oleh {config.namaPenyusun}</p>
-            </div>
-            <Link
-              to="/admin"
-              className="shrink-0 font-semibold text-hijauMenengah underline-offset-2 hover:text-hijauTua hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-hijauMenengah"
-            >
-              Admin
-            </Link>
+          <div className="mx-auto flex max-w-[1440px] flex-col gap-1 px-4 py-4 text-sm text-hijauMenengah sm:flex-row sm:items-center sm:justify-between lg:px-8">
+            <p>{config.portalAtribusi}</p>
+            <p>Disusun oleh {config.namaPenyusun}</p>
           </div>
         </footer>
       )}

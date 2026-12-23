@@ -25,7 +25,7 @@ describe("Rute admin dan tautan footer (Tahap 15a)", () => {
     },
   );
 
-  it("menampilkan tautan Admin hanya di footer, bukan di navigasi atas", () => {
+  it("menampilkan tautan Admin di navigasi atas di samping Layanan, bukan di footer", () => {
     const router = createMemoryRouter(routes, {
       initialEntries: ["/layanan"],
     });
@@ -33,18 +33,18 @@ describe("Rute admin dan tautan footer (Tahap 15a)", () => {
 
     const tautanAdmin = screen.getByRole("link", { name: "Admin" });
     expect(tautanAdmin).toHaveAttribute("href", "/admin");
-    expect(tautanAdmin.closest("footer")).not.toBeNull();
+    expect(tautanAdmin.closest("footer")).toBeNull();
 
     const navigasiPortal = screen.getByRole("navigation", {
       name: "Navigasi portal",
     });
     expect(
-      within(navigasiPortal).queryByRole("link", { name: "Admin" }),
-    ).toBeNull();
+      within(navigasiPortal).getByRole("link", { name: "Admin" }),
+    ).toBe(tautanAdmin);
     expect(
       within(navigasiPortal)
         .getAllByRole("link")
         .map((tautan) => tautan.textContent),
-    ).toEqual(["Beranda", "Layanan"]);
+    ).toEqual(["Beranda", "Layanan", "Admin"]);
   });
 });

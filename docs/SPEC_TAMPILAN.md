@@ -21,7 +21,7 @@ HALAMAN 1: 'Gambaran dan Klaster' (lebar acuan 1440 px)
    Kanan, kartu putih: judul 'Apa yang diusahakan tiap klaster? (100%)'. Bar horizontal bertumpuk 100%, 4 baris (Klaster 0 sampai 3), segmen berwarna subsektor, label persen berformat koma di dalam segmen yang cukup lebar, legenda subsektor di atas, sumbu 0% sampai 100%. Keempat klaster selalu ditampilkan: grafik ini mengikuti filter lain (q/kabupaten/kategori gurem/kode) tetapi **tidak** disaring menurut klaster terpilih — baris klaster terpilih hanya disorot.
 7. BARIS KEDUA, dua kartu: kiri 'Komposisi Klaster Kecamatan Menurut Kabupaten/Kota': bar horizontal bertumpuk jumlah kecamatan per klaster untuk 7 kabupaten dengan kecamatan terbanyak ditambah baris 'Lainnya', legenda klaster di atas. Kanan 'Subsektor yang paling dominan': donat persentase kecamatan menurut subsektor dominan, label persen di irisan besar, legenda di kanan.
 8. BANNER 'TEMUAN UTAMA' (hijau tua, lebar penuh, sudut membulat): label emas kapital kecil; kalimat putih besar, nomor klaster dan angka disorot latar kuning. Template (dinamis): 'Pilih Klaster {n}: peta fokus ke {deskripsi} dan gurem pangan {turun|naik} jadi {x}%, {jauh di bawah|mendekati|jauh di atas} rata-rata {y}%.' Aturan: x = rata-rata persen gurem pangan klaster terpilih, y = rata-rata seluruh kecamatan; kata turun bila x < y, naik bila x > y; 'jauh' bila selisih >= 10 poin persen, selain itu 'mendekati'. {deskripsi} dari REF_CLUSTER.deskripsi. Bila tidak ada klaster dipilih: 'Pilih satu klaster untuk melihat temuan utamanya.'
-9. FOOTER kecil (satu-satunya footer halaman): atribusi batas wilayah portal, 'Sumber: BPS, Sensus Pertanian 2023 | Analisis: CLR + PCA + K-Means (k = {jumlah_cluster dari /api/metode}) | Disusun oleh {namaPenyusun}', dan tautan 'Admin' ke `/admin`. Nama penyusun diambil dari konfigurasi; nama penyusun tidak diulang.
+9. FOOTER kecil (satu-satunya footer halaman): atribusi batas wilayah portal dan 'Sumber: BPS, Sensus Pertanian 2023 | Analisis: CLR + PCA + K-Means (k = {jumlah_cluster dari /api/metode}) | Disusun oleh {namaPenyusun}'. Nama penyusun diambil dari konfigurasi; nama penyusun tidak diulang.
 
 INTERAKSI
 - Filter global (kecamatan, kabupaten, klaster, kategori gurem) menyaring SEMUA komponen: kartu angka, peta, kedua bar, donat, dan banner. Klik titik peta memilih kecamatan. Tombol 'Atur ulang' mengosongkan semua filter. Kabupaten yang tidak punya kecamatan pada klaster terpilih tidak ditampilkan di bar komposisi.
@@ -49,5 +49,5 @@ Peta rute:
 - `/admin` — halaman utama admin.
 - `/admin/impor` — halaman impor data.
 - `/admin/klaster` — halaman pengelolaan klaster.
-Tautan 'Admin' hanya muncul di footer.
+Tautan 'Admin' muncul di navigasi atas portal (sejajar Beranda dan Layanan), bukan di footer.
 
