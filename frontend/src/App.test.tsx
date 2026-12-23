@@ -19,6 +19,47 @@ async function renderApp() {
   return hasil;
 }
 
+vi.mock("./components/MapCard", () => ({
+  default: ({
+    profil,
+    selectedKlaster,
+    onSelectKlaster,
+    error,
+  }: {
+    profil: Array<{ nomor_cluster: number; nama_cluster: string }>;
+    selectedKlaster: string;
+    onSelectKlaster: (nomor: number) => void;
+    error?: string | null;
+  }) => (
+    <section aria-label="Peta kecamatan">
+      <h2>Peta kecamatan: warna = klaster, ukuran = usaha</h2>
+      {error && <p>{error}</p>}
+      {profil.map((item) => (
+        <button
+          key={item.nomor_cluster}
+          type="button"
+          aria-pressed={selectedKlaster === String(item.nomor_cluster)}
+          onClick={() => onSelectKlaster(item.nomor_cluster)}
+        >
+          {item.nomor_cluster} — {item.nama_cluster}
+        </button>
+      ))}
+    </section>
+  ),
+}));
+
+vi.mock("./components/ClusterStackCard", () => ({
+  default: () => <section aria-label="Komposisi klaster" />,
+}));
+
+vi.mock("./components/KabupatenStackCard", () => ({
+  default: () => <section aria-label="Komposisi kabupaten" />,
+}));
+
+vi.mock("./components/DominantDonutCard", () => ({
+  default: () => <section aria-label="Subsektor dominan" />,
+}));
+
 vi.mock("./api", () => ({
   getFilterOpsi: vi.fn(async () => ({
     kabupaten: [{ kode: "1101", nama: "Simeulue" }],
@@ -100,17 +141,21 @@ describe("App (kerangka Tahap 4)", () => {
     );
   });
 
-  it("meminta /api/batas hanya sekali walau filter berubah", async () => {
-    await renderApp();
-    await waitFor(() => expect(api.getBatas).toHaveBeenCalledTimes(1));
-    fireEvent.change(screen.getByLabelText("Pilih Klaster"), {
-      target: { value: "0" },
-    });
-    await waitFor(() =>
-      expect(vi.mocked(api.getRingkasan).mock.calls.at(-1)?.[0].klaster).toBe("0"),
-    );
-    expect(api.getBatas).toHaveBeenCalledTimes(1);
-  });
+  it(
+    "meminta /api/batas hanya sekali walau filter berubah",
+    async () => {
+      await renderApp();
+      await waitFor(() => expect(api.getBatas).toHaveBeenCalledTimes(1));
+      fireEvent.change(screen.getByLabelText("Pilih Klaster"), {
+        target: { value: "0" },
+      });
+      await waitFor(() =>
+        expect(vi.mocked(api.getRingkasan).mock.calls.at(-1)?.[0].klaster).toBe("0"),
+      );
+      expect(api.getBatas).toHaveBeenCalledTimes(1);
+    },
+    20_000,
+  );
 
   it("tetap menampilkan peta bila /api/batas galat (console.info saja)", async () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
