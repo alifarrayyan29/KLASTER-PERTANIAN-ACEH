@@ -15,6 +15,7 @@ import {
   WARNA_ILUSTRASI_SAWAH,
   WARNA_KLASTER,
   WARNA_KLASTER_DEFAULT,
+  WARNA_TEKS_TERANG,
 } from "../constants";
 import { FILTER_AWAL } from "../lib/filters";
 import { formatAngkaId, formatPersenId } from "../lib/format";
@@ -30,9 +31,9 @@ function PortalHeroIllustration() {
     >
       <defs>
         <linearGradient id="portalLangit" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#1B4332" />
-          <stop offset="55%" stopColor="#2D6A4F" />
-          <stop offset="100%" stopColor="#40916C" />
+          <stop offset="0%" stopColor={WARNA_ILUSTRASI_SAWAH.bukitDekat} />
+          <stop offset="55%" stopColor={WARNA_ILUSTRASI_SAWAH.bukitTengah} />
+          <stop offset="100%" stopColor={WARNA_ILUSTRASI_SAWAH.bukitJauh} />
         </linearGradient>
         <radialGradient id="cahayaEmas" cx="78%" cy="22%" r="48%">
           <stop offset="0%" stopColor={WARNA_EMAS_AKSEN} stopOpacity="0.45" />
@@ -81,7 +82,7 @@ function PortalHeroIllustration() {
 
       {/* Konstelasi node 4 klaster pertanian */}
       <g
-        stroke="#FFFFFF"
+        stroke={WARNA_TEKS_TERANG}
         strokeOpacity="0.32"
         strokeWidth="1.5"
         strokeDasharray="5 5"
@@ -93,16 +94,16 @@ function PortalHeroIllustration() {
 
       <g>
         <circle cx="120" cy="148" r="22" fill={WARNA_KLASTER[0]} fillOpacity="0.22" />
-        <circle cx="120" cy="148" r="11" fill={WARNA_KLASTER[0]} stroke="#FFFFFF" strokeWidth="2.5" />
+        <circle cx="120" cy="148" r="11" fill={WARNA_KLASTER[0]} stroke={WARNA_TEKS_TERANG} strokeWidth="2.5" />
 
         <circle cx="235" cy="102" r="25" fill={WARNA_KLASTER[1]} fillOpacity="0.22" />
-        <circle cx="235" cy="102" r="13" fill={WARNA_KLASTER[1]} stroke="#FFFFFF" strokeWidth="2.5" />
+        <circle cx="235" cy="102" r="13" fill={WARNA_KLASTER[1]} stroke={WARNA_TEKS_TERANG} strokeWidth="2.5" />
 
         <circle cx="322" cy="178" r="21" fill={WARNA_KLASTER[2]} fillOpacity="0.24" />
-        <circle cx="322" cy="178" r="11" fill={WARNA_KLASTER[2]} stroke="#FFFFFF" strokeWidth="2.5" />
+        <circle cx="322" cy="178" r="11" fill={WARNA_KLASTER[2]} stroke={WARNA_TEKS_TERANG} strokeWidth="2.5" />
 
         <circle cx="192" cy="214" r="18" fill={WARNA_KLASTER[3]} fillOpacity="0.24" />
-        <circle cx="192" cy="214" r="9" fill={WARNA_KLASTER[3]} stroke="#FFFFFF" strokeWidth="2.5" />
+        <circle cx="192" cy="214" r="9" fill={WARNA_KLASTER[3]} stroke={WARNA_TEKS_TERANG} strokeWidth="2.5" />
       </g>
     </svg>
   );
@@ -157,10 +158,12 @@ function IkonRingkasan({ jenis }: { jenis: "kecamatan" | "kabupaten" | "gurem" |
 
 function SorotanRingkasan({
   ringkasan,
+  tahun,
   loading,
   error,
 }: {
   ringkasan: Ringkasan | null;
+  tahun?: number | null;
   loading: boolean;
   error: string | null;
 }) {
@@ -207,7 +210,7 @@ function SorotanRingkasan({
             id="judul-sorotan"
             className="mt-1 text-2xl font-extrabold text-hijauTua"
           >
-            Sekilas Sensus Pertanian 2023
+            Sekilas Sensus Pertanian{tahun ? ` ${tahun}` : ""}
           </h2>
         </div>
         <Link
@@ -538,10 +541,14 @@ export default function BerandaPage() {
 
             <div className="mt-8 flex flex-wrap gap-2 border-t border-white/15 pt-5 text-xs text-white/85">
               <span className="rounded-lg bg-white/10 px-3 py-1.5 font-medium">
-                Sensus Pertanian 2023 (BPS)
+                {metode
+                  ? `Sensus Pertanian ${metode.tahun} (BPS)`
+                  : "Sensus Pertanian (BPS)"}
               </span>
               <span className="rounded-lg bg-white/10 px-3 py-1.5 font-medium">
-                CLR + PCA + K-Means (k = 4)
+                {metode
+                  ? `CLR + PCA + K-Means (k = ${metode.jumlah_cluster})`
+                  : "CLR + PCA + K-Means"}
               </span>
               <span className="rounded-lg bg-white/10 px-3 py-1.5 font-medium">
                 Batas Wilayah BIG 2026
@@ -566,6 +573,7 @@ export default function BerandaPage() {
 
       <SorotanRingkasan
         ringkasan={ringkasan}
+        tahun={metode?.tahun}
         loading={loadingRingkasan}
         error={errorRingkasan}
       />

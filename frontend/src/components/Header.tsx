@@ -3,6 +3,7 @@ import { WARNA_EMAS_AKSEN, WARNA_ILUSTRASI_SAWAH } from "../constants";
 interface HeaderProps {
   title: string;
   subtitle: string;
+  tahun?: number | null;
   onRiset: () => void;
 }
 
@@ -59,7 +60,7 @@ function RiceFieldIllustration() {
   );
 }
 
-export default function Header({ title, subtitle, onRiset }: HeaderProps) {
+export default function Header({ title, subtitle, tahun, onRiset }: HeaderProps) {
   return (
     <header className="relative overflow-hidden rounded-3xl bg-hijauTua text-white shadow-lg">
       <div className="grid lg:grid-cols-[3fr_2fr]">
@@ -73,7 +74,7 @@ export default function Header({ title, subtitle, onRiset }: HeaderProps) {
             </div>
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-emas">
-                Dashboard Interaktif | Sensus Pertanian 2023
+                Dashboard Interaktif | Sensus Pertanian{tahun ? ` ${tahun}` : ""}
               </p>
               <h1 className="mt-1 text-3xl font-extrabold leading-tight sm:text-4xl lg:text-[2.75rem]">
                 {title}

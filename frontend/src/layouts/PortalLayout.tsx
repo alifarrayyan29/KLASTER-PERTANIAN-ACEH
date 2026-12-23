@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
 
 import { config } from "../config";
+import { WARNA_EMAS_AKSEN } from "../constants";
 
 function kelasNav({ isActive }: { isActive: boolean }): string {
   return [
@@ -29,7 +30,7 @@ export default function PortalLayout() {
                 viewBox="0 0 24 24"
                 className="h-5 w-5"
                 fill="none"
-                stroke="#F4C430"
+                stroke={WARNA_EMAS_AKSEN}
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"

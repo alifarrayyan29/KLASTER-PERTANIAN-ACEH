@@ -395,6 +395,7 @@ export default function DashboardPertanianPage() {
         <Header
           title={config.appTitle}
           subtitle={subjudulHeader}
+          tahun={metode?.tahun ?? tahun}
           onRiset={() => setTabAktif("jelajah")}
         />
 

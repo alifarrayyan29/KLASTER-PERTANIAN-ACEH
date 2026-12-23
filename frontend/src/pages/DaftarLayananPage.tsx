@@ -1,8 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { getTahun, type InfoTahun } from "../api";
+import {
+  getMetode,
+  getRingkasan,
+  getTahun,
+  type InfoTahun,
+  type Metode,
+  type Ringkasan,
+} from "../api";
 import ErrorBox from "../components/ErrorBox";
+import { FILTER_AWAL } from "../lib/filters";
+import { formatAngkaId } from "../lib/format";
 
 export interface Layanan {
   id: string;
@@ -27,18 +36,28 @@ export const daftarLayanan: Layanan[] = [
   },
 ];
 
-function layananDashboard(tahun: number): Layanan {
+function layananDashboard(
+  tahun: number,
+  ringkasan: Ringkasan,
+  metode: Metode,
+): Layanan {
   return {
     id: `dashboard-usaha-pertanian-${tahun}`,
     nama: `Dashboard Usaha Pertanian ${tahun}`,
-    deskripsi: `Pengelompokan 290 kecamatan di 23 kabupaten/kota Aceh ke dalam 4 klaster karakter pertanian tahun ${tahun} beserta tabel kecamatan dan bukti model.`,
+    deskripsi: `Pengelompokan ${formatAngkaId(
+      ringkasan.jumlah_kecamatan,
+    )} kecamatan di ${formatAngkaId(
+      ringkasan.jumlah_kabupaten,
+    )} kabupaten/kota Aceh ke dalam ${formatAngkaId(
+      metode.jumlah_cluster,
+    )} klaster karakter pertanian tahun ${tahun} beserta tabel kecamatan dan bukti model.`,
     status: "aktif",
     alamat: `/layanan/pertanian?tahun=${tahun}`,
   };
 }
 
 export default function DaftarLayananPage() {
-  const [info, setInfo] = useState<InfoTahun | null>(null);
+  const [layananAktif, setLayananAktif] = useState<Layanan[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [muatUlang, setMuatUlang] = useState(0);
@@ -48,9 +67,20 @@ export default function DaftarLayananPage() {
     const controller = new AbortController();
     setLoading(true);
     getTahun(controller.signal)
-      .then((data) => {
+      .then(async (data: InfoTahun) => {
+        if (!aktif) return;
+        const tahunTersedia = [...data.daftar_tahun].sort((a, b) => b - a);
+        const daftar = await Promise.all(
+          tahunTersedia.map(async (tahun) => {
+            const [ringkasan, metode] = await Promise.all([
+              getRingkasan(FILTER_AWAL, controller.signal, tahun),
+              getMetode(controller.signal, tahun),
+            ]);
+            return layananDashboard(tahun, ringkasan, metode);
+          }),
+        );
         if (aktif) {
-          setInfo(data);
+          setLayananAktif(daftar);
           setError(null);
         }
       })
@@ -71,11 +101,6 @@ export default function DaftarLayananPage() {
       controller.abort();
     };
   }, [muatUlang]);
-
-  const tahunTersedia = info
-    ? [...info.daftar_tahun].sort((a, b) => b - a)
-    : [];
-  const layananAktif = tahunTersedia.map(layananDashboard);
 
   return (
     <main className="mx-auto max-w-[1440px] space-y-6 px-4 py-8 lg:px-8">

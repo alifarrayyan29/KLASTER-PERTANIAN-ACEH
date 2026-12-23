@@ -70,7 +70,7 @@ export default function AdminLayout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-latarPucat font-sans text-hijauTua lg:flex-row">
-      <aside className="flex flex-col justify-between bg-gradient-to-b from-hijauTua to-[#133124] text-white shadow-lg lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0">
+      <aside className="flex flex-col justify-between bg-gradient-to-b from-hijauTua to-hijauGelap text-white shadow-lg lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 lg:flex-1 lg:flex-col lg:items-stretch lg:justify-between lg:p-5">
           <div>
             <div className="flex items-center justify-between gap-3">

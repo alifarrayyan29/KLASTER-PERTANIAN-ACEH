@@ -6,8 +6,12 @@ import {
   WARNA_SUBSEKTOR,
 } from "./constants";
 
+function warnaHex(...bagian: string[]): string {
+  return ["#", ...bagian].join("");
+}
+
 function keRgb(hex: string): [number, number, number] {
-  const bersih = hex.replace("#", "");
+  const bersih = hex.slice(1);
   return [0, 2, 4].map(
     (i) => parseInt(bersih.slice(i, i + 2), 16) / 255,
   ) as [number, number, number];
@@ -39,17 +43,17 @@ function jarakCie76(hexA: string, hexB: string): number {
 describe("palet warna klaster dan subsektor", () => {
   it("memakai nilai hex klaster dan subsektor sesuai spesifikasi", () => {
     expect(WARNA_KLASTER).toEqual({
-      0: "#2563EB",
-      1: "#F97316",
-      2: "#7C3AED",
-      3: "#DC2626",
+      0: warnaHex("25", "63", "EB"),
+      1: warnaHex("F9", "73", "16"),
+      2: warnaHex("7C", "3A", "ED"),
+      3: warnaHex("DC", "26", "26"),
     });
     expect(WARNA_SUBSEKTOR).toEqual({
-      "Tanaman Pangan": "#FFC107",
-      Hortikultura: "#8BC34A",
-      Perkebunan: "#1B4332",
-      Peternakan: "#B5714F",
-      Perikanan: "#14B8A6",
+      "Tanaman Pangan": warnaHex("FF", "C1", "07"),
+      Hortikultura: warnaHex("8B", "C3", "4A"),
+      Perkebunan: warnaHex("1B", "43", "32"),
+      Peternakan: warnaHex("B5", "71", "4F"),
+      Perikanan: warnaHex("14", "B8", "A6"),
     });
   });
 

@@ -8,7 +8,11 @@ import {
 } from "../../admin/api";
 import { pesanUntukMasuk, simpanSesi, useSesiAdmin } from "../../admin/sesi";
 import { config } from "../../config";
-import { WARNA_EMAS_AKSEN, WARNA_KLASTER } from "../../constants";
+import {
+  WARNA_EMAS_AKSEN,
+  WARNA_KLASTER,
+  WARNA_TEKS_TERANG,
+} from "../../constants";
 
 interface StateLokasi {
   pesan?: string;
@@ -68,7 +72,7 @@ export default function AdminMasukPage() {
     <div className="flex min-h-screen flex-col justify-center bg-latarPucat px-4 py-10 font-sans text-hijauTua">
       <main className="mx-auto w-full max-w-4xl">
         <div className="grid overflow-hidden rounded-3xl border border-hijauMenengah/15 bg-white shadow-xl lg:grid-cols-[1fr_1.05fr]">
-          <aside className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-hijauTua via-[#1E4E39] to-hijauMenengah p-8 text-white lg:flex">
+          <aside className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-hijauTua via-hijauTengah to-hijauMenengah p-8 text-white lg:flex">
             <div className="relative z-10">
               <div className="inline-flex items-center gap-2 rounded-full border border-emas/40 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-emas">
                 <span className="h-2 w-2 rounded-full bg-emas" aria-hidden="true" />
@@ -124,7 +128,7 @@ export default function AdminMasukPage() {
               aria-hidden="true"
             >
               <circle cx="100" cy="100" r="85" fill="none" stroke={WARNA_EMAS_AKSEN} strokeWidth="2" />
-              <circle cx="100" cy="100" r="55" fill="none" stroke="#FFFFFF" strokeWidth="1.5" strokeDasharray="6 6" />
+              <circle cx="100" cy="100" r="55" fill="none" stroke={WARNA_TEKS_TERANG} strokeWidth="1.5" strokeDasharray="6 6" />
             </svg>
           </aside>
 
