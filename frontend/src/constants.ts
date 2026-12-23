@@ -54,9 +54,10 @@ export const WARNA_ILUSTRASI_SAWAH = {
 };
 
 /** Gaya lapisan latar batas kecamatan (bukan tile eksternal). */
-export const WARNA_ISI_LATAR_BATAS = "#DDE3D8";
+export const WARNA_ISI_LATAR_BATAS = "#EAEFE3";
 export const WARNA_GARIS_LATAR_BATAS = "#FFFFFF";
 export const KETEBALAN_GARIS_LATAR_BATAS = 1;
+export const WARNA_TITIK_TERPILIH = "#1B4332";
 
 /** Radius CircleMarker (px): minimum, maksimum, dan skala terhadap akar total usaha. */
 export const RADIUS_MINIMUM_TITIK = 4;

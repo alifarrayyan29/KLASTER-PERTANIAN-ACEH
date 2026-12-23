@@ -10,6 +10,7 @@ import {
   KETEBALAN_GARIS_LATAR_BATAS,
   WARNA_GARIS_LATAR_BATAS,
   WARNA_ISI_LATAR_BATAS,
+  WARNA_KLASTER,
 } from "../constants";
 import MapCard from "./MapCard";
 
@@ -79,12 +80,14 @@ function renderMap(
 }
 
 describe("MapCard latar batas", () => {
-  it("menggambar latar dengan gaya sesuai konstanta dan tanpa ubin", () => {
+  it("menggambar latar koroplet sesuai klaster aktif dan tanpa ubin", () => {
     const { container } = renderMap(batasTiruan);
     const paths = [...container.querySelectorAll("path")];
-    const latar = paths.find((p) =>
-      (p.getAttribute("fill") ?? "").toLowerCase() ===
-      WARNA_ISI_LATAR_BATAS.toLowerCase(),
+    const latar = paths.find(
+      (p) =>
+        !p.classList.contains("leaflet-interactive") &&
+        (p.getAttribute("fill") ?? "").toLowerCase() ===
+          WARNA_KLASTER[0].toLowerCase(),
     );
     expect(latar).toBeTruthy();
     expect((latar?.getAttribute("stroke") ?? "").toLowerCase()).toBe(
@@ -97,6 +100,29 @@ describe("MapCard latar batas", () => {
     expect(container.querySelector(".leaflet-control-attribution")?.textContent).toContain(
       config.batasAtribusi,
     );
+  });
+
+  it("meredam poligon di luar filter dengan warna abu terang", () => {
+    const batasDua: BatasFeatureCollection = {
+      type: "FeatureCollection",
+      features: [
+        ...batasTiruan.features,
+        {
+          type: "Feature",
+          geometry: batasTiruan.features[0].geometry,
+          properties: { kode: "1102010", klaster: 1 },
+        },
+      ],
+    };
+    const { container } = renderMap(batasDua);
+    const paths = [...container.querySelectorAll("path")];
+    const diLuarFilter = paths.find(
+      (p) =>
+        !p.classList.contains("leaflet-interactive") &&
+        (p.getAttribute("fill") ?? "").toLowerCase() ===
+          WARNA_ISI_LATAR_BATAS.toLowerCase(),
+    );
+    expect(diLuarFilter).toBeTruthy();
   });
 
   it("tetap tampil dengan titik bila batas kosong (gagal dimuat)", () => {
@@ -133,5 +159,15 @@ describe("MapCard latar batas", () => {
     );
     expect(sumberPeta).not.toContain(["tile", "Layer"].join(""));
     expect(sumberPeta).not.toContain("http");
+  });
+
+  it("menampilkan kontrol pusatkan peta dan legenda ukuran usaha", () => {
+    renderMap(batasTiruan);
+    expect(
+      screen.getByRole("button", { name: "Pusatkan peta" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Legenda ukuran titik")).toHaveTextContent(
+      "usaha besar",
+    );
   });
 });
