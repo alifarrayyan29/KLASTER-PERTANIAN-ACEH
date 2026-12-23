@@ -1,4 +1,4 @@
-import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 
 import type { SubsektorDominan } from "../api";
 import ErrorBox from "./ErrorBox";
@@ -15,6 +15,60 @@ interface DominantDonutCardProps {
   loading: boolean;
   error: string | null;
   onRetry?: () => void;
+}
+
+const DESKRIPSI_SUBSEKTOR: Record<string, string> = {
+  "Tanaman Pangan":
+    "Kecamatan didominasi usaha tanaman pangan pokok (padi dan palawija).",
+  Hortikultura:
+    "Kecamatan didominasi usaha sayuran, buah-buahan, tanaman hias, atau biofarmaka.",
+  Perkebunan:
+    "Kecamatan didominasi usaha tanaman perkebunan semusim maupun tahunan.",
+  Peternakan:
+    "Kecamatan didominasi usaha pemeliharaan ternak besar, ternak kecil, atau unggas.",
+  Perikanan:
+    "Kecamatan didominasi usaha penangkapan ikan maupun budi daya perikanan.",
+};
+
+interface TooltipPayloadItem {
+  payload?: SubsektorDominan;
+}
+
+export function DonutTooltip({
+  active,
+  payload,
+  total,
+}: {
+  active?: boolean;
+  payload?: TooltipPayloadItem[];
+  total: number;
+}) {
+  const item = payload?.[0]?.payload;
+  if (!active || !item) return null;
+  const warna = WARNA_SUBSEKTOR[item.subsektor];
+  const deskripsi =
+    DESKRIPSI_SUBSEKTOR[item.subsektor] ??
+    "Subsektor dengan jumlah usaha terbanyak di kecamatan terkait.";
+  return (
+    <div
+      role="status"
+      className="max-w-[230px] rounded-xl border border-hijauMenengah/30 bg-white/95 px-3 py-2.5 text-xs text-hijauTua shadow-lg backdrop-blur-sm"
+    >
+      <div className="flex items-center gap-2 font-bold">
+        <span
+          className="h-2.5 w-2.5 shrink-0 rounded-sm"
+          style={{ backgroundColor: warna }}
+          aria-hidden="true"
+        />
+        <span>{item.subsektor}</span>
+      </div>
+      <p className="mt-1 font-semibold text-hijauTua">
+        {formatAngkaId(item.jumlah_kecamatan)} dari {formatAngkaId(total)}{" "}
+        kecamatan ({formatPersenId(item.persen)})
+      </p>
+      <p className="mt-1 leading-relaxed text-hijauMenengah">{deskripsi}</p>
+    </div>
+  );
 }
 
 interface LabelProps {
@@ -34,7 +88,16 @@ function DonutLabel(props: LabelProps) {
   const x = cx + radius * Math.cos((-midAngle * Math.PI) / 180);
   const y = cy + radius * Math.sin((-midAngle * Math.PI) / 180);
   return (
-    <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize={12} fontWeight={700} fill={warnaTeksBerkontras(payload ? WARNA_SUBSEKTOR[payload.subsektor] : WARNA_SUBSEKTOR["Perkebunan"])}>
+    <text
+      x={x}
+      y={y}
+      textAnchor="middle"
+      dominantBaseline="central"
+      fontSize={12}
+      fontWeight={700}
+      pointerEvents="none"
+      fill={warnaTeksBerkontras(payload ? WARNA_SUBSEKTOR[payload.subsektor] : WARNA_SUBSEKTOR["Perkebunan"])}
+    >
       {formatPersenId(persen)}
     </text>
   );
@@ -77,9 +140,23 @@ export default function DominantDonutCard({ data, loading, error, onRetry }: Dom
                   isAnimationActive={false}
                 >
                   {data.map((item) => (
-                    <Cell key={item.subsektor} fill={WARNA_SUBSEKTOR[item.subsektor]} />
+                    <Cell
+                      key={item.subsektor}
+                      fill={WARNA_SUBSEKTOR[item.subsektor]}
+                      className="cursor-pointer outline-none"
+                    />
                   ))}
                 </Pie>
+                <Tooltip
+                  wrapperStyle={{ zIndex: 30, pointerEvents: "none" }}
+                  content={({ active, payload }) => (
+                    <DonutTooltip
+                      active={active}
+                      payload={payload as TooltipPayloadItem[] | undefined}
+                      total={total}
+                    />
+                  )}
+                />
               </PieChart>
             </ResponsiveContainer>
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center" aria-hidden="true">
