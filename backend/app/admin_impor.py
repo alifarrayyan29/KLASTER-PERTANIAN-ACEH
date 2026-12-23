@@ -8,12 +8,14 @@ Berkas dibaca bertahap dan dihentikan lebih awal begitu melebihi 10 MB.
 
 from __future__ import annotations
 
+import csv
+import io
 import json
 from collections import Counter
 from datetime import date, datetime
 from typing import Optional
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
 from sqlalchemy.orm import Session
 
 from app.admin import wajib_admin
@@ -21,6 +23,7 @@ from app.core.audit import catat_aksi_admin
 from app.core.database import get_db
 from app.impor import (
     MAKS_UKURAN_BERKAS,
+    SKEMA_KOLOM_IMPOR,
     GalatBerkas,
     baca_berkas_csv,
     validasi_csv,
@@ -227,7 +230,132 @@ async def pratinjau_impor(
         "kode_tidak_dikenal": laporan["kode_tidak_dikenal"],
         "galat": laporan["galat"],
         "valid": laporan["valid"],
+        "kolom": laporan["kolom"],
+        "contoh_baris": laporan["contoh_baris"],
+        "kolom_hilang": laporan["kolom_hilang"],
+        "kolom_tambahan": laporan["kolom_tambahan"],
     }
+
+
+def _sel_csv_aman(nilai: object) -> str:
+    teks = "" if nilai is None else str(nilai)
+    if teks.startswith(("=", "+", "-", "@")):
+        return "'" + teks
+    return teks
+
+
+def _buat_csv(header: list[str], rows: list[list[str]]) -> bytes:
+    buffer = io.StringIO(newline="")
+    writer = csv.writer(buffer, lineterminator="\n")
+    writer.writerow([_sel_csv_aman(sel) for sel in header])
+    for row in rows:
+        writer.writerow([_sel_csv_aman(sel) for sel in row])
+    return buffer.getvalue().encode("utf-8-sig")
+
+
+def _baris_contoh_template() -> list[list[str]]:
+    contoh = [
+        {
+            "kode_wilayah": "0000000",
+            "subsektor": "Tanaman Pangan",
+            "tahun": "2024",
+            "jumlah_usaha": "100",
+            "jumlah_gurem": "40",
+        },
+        {
+            "kode_wilayah": "0000000",
+            "subsektor": "Hortikultura",
+            "tahun": "2024",
+            "jumlah_usaha": "50",
+            "jumlah_gurem": "10",
+        },
+    ]
+    return [
+        [baris.get(kolom["nama"], "") for kolom in SKEMA_KOLOM_IMPOR]
+        for baris in contoh
+    ]
+
+
+@router_impor.get("/impor/skema")
+def skema_impor(
+    admin: PenggunaAdmin = Depends(wajib_admin),
+) -> list[dict]:
+    return [dict(kolom) for kolom in SKEMA_KOLOM_IMPOR]
+
+
+@router_impor.get("/impor/template")
+def template_impor(
+    jenis: str = "kosong",
+    admin: PenggunaAdmin = Depends(wajib_admin),
+) -> Response:
+    if jenis not in ("kosong", "contoh"):
+        _galat_http(
+            422,
+            "jenis_tidak_valid",
+            "Parameter jenis harus 'kosong' atau 'contoh'",
+        )
+    header = [kolom["nama"] for kolom in SKEMA_KOLOM_IMPOR]
+    rows = _baris_contoh_template() if jenis == "contoh" else []
+    return Response(
+        content=_buat_csv(header, rows),
+        media_type="text/csv",
+        headers={
+            "Content-Disposition": (
+                'attachment; filename="template_impor_pertanian.csv"'
+            )
+        },
+    )
+
+
+@router_impor.get("/impor/kode-wilayah")
+def kode_wilayah_csv(
+    session: Session = Depends(get_db),
+    admin: PenggunaAdmin = Depends(wajib_admin),
+) -> Response:
+    kecamatan = (
+        session.query(
+            Wilayah.kode_wilayah,
+            Wilayah.nama_wilayah,
+            Wilayah.kode_induk,
+        )
+        .filter(Wilayah.tingkat == "kecamatan")
+        .order_by(Wilayah.kode_wilayah)
+        .all()
+    )
+    nama_induk = {
+        kode: nama
+        for kode, nama in session.query(
+            Wilayah.kode_wilayah, Wilayah.nama_wilayah
+        )
+        .filter(Wilayah.tingkat.in_(["kabupaten", "kota"]))
+        .all()
+    }
+    rows = [
+        [
+            str(kode),
+            str(nama),
+            str(kode_induk) if kode_induk is not None else "",
+            str(nama_induk.get(kode_induk, "")) if kode_induk is not None else "",
+        ]
+        for kode, nama, kode_induk in kecamatan
+    ]
+    return Response(
+        content=_buat_csv(
+            [
+                "kode_kecamatan",
+                "nama_kecamatan",
+                "kode_kabupaten",
+                "nama_kabupaten",
+            ],
+            rows,
+        ),
+        media_type="text/csv",
+        headers={
+            "Content-Disposition": (
+                'attachment; filename="daftar_kode_wilayah.csv"'
+            )
+        },
+    )
 
 
 @router_impor.get("/sumber-data")

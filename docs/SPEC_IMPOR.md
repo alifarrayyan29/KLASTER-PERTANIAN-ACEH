@@ -71,8 +71,19 @@ Untuk `kolom_wajib_hilang`, `baris` = 1 dan `kolom` = nama kolom yang hilang.
 
 Galat tingkat berkas memakai HTTP `400` dengan bentuk
 `{"detail": {"kode": "...", "pesan": "..."}}`, dengan kode
-`format_berkas`, `berkas_kosong`, `encoding_tidak_valid`; berkas terlalu
-besar memakai HTTP `413` dengan kode `berkas_terlalu_besar`.
+`format_berkas`, `berkas_kosong`, `encoding_tidak_valid`,
+`pemisah_bukan_koma`; berkas terlalu besar memakai HTTP `413` dengan kode
+`berkas_terlalu_besar`.
+
+`pemisah_bukan_koma` dikembalikan bila baris header mentah jelas memakai
+pemisah selain koma (titik koma `;` atau tab `\t`) dan bukan CSV berkoma yang
+valid; pesannya menyebut pemisah yang terdeteksi dan meminta berkas disimpan
+ulang dengan pemisah koma. Pemeriksaan ini dilakukan sebelum pengecekan kolom
+wajib hilang.
+
+Daftar kolom kanonis impor didefinisikan satu kali di `app/impor.py`
+(`SKEMA_KOLOM_IMPOR`) dengan bidang `nama`, `wajib`, `tipe`, `contoh`, dan
+`aturan`; validator memakai daftar tersebut untuk menentukan kolom wajib.
 
 ## 2. Endpoint
 
@@ -94,13 +105,57 @@ Semua endpoint mengembalikan `401` bila token admin tidak ada/tidak valid.
   "tahun_terdeteksi": [2024],
   "kode_tidak_dikenal": ["9999999"],
   "galat": [],
-  "valid": true
+  "valid": true,
+  "kolom": ["kode_wilayah", "subsektor", "tahun", "jumlah_usaha", "jumlah_gurem"],
+  "contoh_baris": [
+    ["1101010", "Tanaman Pangan", "2024", "100", "40"]
+  ],
+  "kolom_hilang": [],
+  "kolom_tambahan": []
 }
 ```
 
 `jumlah_baris` adalah banyak baris data (di luar header).
 `tahun_terdeteksi` berisi tahun bulat unik yang berhasil dibaca, terurut naik.
 `valid` bernilai `true` bila `galat` kosong.
+
+Bidang pratinjau tambahan:
+
+- `kolom`: nama kolom yang terbaca dari header (di-strip, urut sesuai berkas).
+- `contoh_baris`: maksimal 10 baris data pertama, tiap baris berupa daftar teks
+  sesuai urutan `kolom`; tiap sel dipotong maksimal 100 karakter.
+- `kolom_hilang`: kolom wajib yang tidak ada pada header berkas.
+- `kolom_tambahan`: kolom pada berkas yang berada di luar skema impor.
+
+Keempat bidang tersebut tetap dikembalikan meskipun ada kolom wajib yang
+hilang. Pratinjau bersifat hanya-baca dan tidak menulis ke database.
+
+### `GET /api/admin/impor/skema`
+
+Mengembalikan daftar kolom kanonis impor dari `SKEMA_KOLOM_IMPOR` (urut sesuai
+tabel pada bagian 1): `nama`, `wajib`, `tipe`, `contoh`, dan `aturan`.
+
+### `GET /api/admin/impor/template?jenis=kosong|contoh`
+
+Mengembalikan berkas CSV UTF-8 dengan BOM (`utf-8-sig`), pemisah koma, header
+sesuai skema impor, dengan `Content-Disposition: attachment;
+filename="template_impor_pertanian.csv"`. Nilai `jenis` selain `kosong` atau
+`contoh` ditolak HTTP `422`.
+
+- `kosong` (bawaan): hanya baris header.
+- `contoh`: header ditambah dua baris contoh memakai kode wilayah placeholder
+  `0000000` sehingga tiap baris ditolak validator dengan `kode_tidak_dikenal`
+  dan berkas tidak dapat dikomit apa adanya.
+- Tidak ada sel yang diawali `=`, `+`, `-`, atau `@`.
+
+### `GET /api/admin/impor/kode-wilayah`
+
+Mengembalikan CSV UTF-8 dengan BOM berisi 290 kecamatan beserta kabupaten/kota
+induknya, terurut `kode_kecamatan`, dengan header
+`kode_kecamatan,nama_kecamatan,kode_kabupaten,nama_kabupaten`. Kode wilayah
+ditulis sebagai teks sehingga nol di depan tidak hilang; tidak ada sel yang
+diawali `=`, `+`, `-`, atau `@`. `Content-Disposition: attachment;
+filename="daftar_kode_wilayah.csv"`.
 
 ### `GET /api/admin/sumber-data`
 

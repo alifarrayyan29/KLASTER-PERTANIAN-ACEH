@@ -1,7 +1,9 @@
 """Pengujian impor data admin Tahap 13 (validasi murni, HTTP, transaksi)."""
 
 import asyncio
+import csv
 import importlib.util
+import io
 import json
 import secrets
 from datetime import date, datetime
@@ -18,6 +20,7 @@ from app.core.database import get_db
 from app.core.security import buat_token
 from app.impor import (
     MAKS_UKURAN_BERKAS,
+    SKEMA_KOLOM_IMPOR,
     baca_berkas_csv,
     validasi_csv,
 )
@@ -740,3 +743,312 @@ def test_multipart_cacat_dan_field_berkas_hilang(admin_impor) -> None:
 
     assert session.query(DataUsahaPertanian).count() == 1450
     assert session.query(RiwayatImpor).count() == 0
+
+
+def _csv_teks(header: list[str], rows: list[list[object]]) -> str:
+    lines = [",".join(header)] + [
+        ",".join("" if nilai is None else str(nilai) for nilai in row)
+        for row in rows
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def _baca_csv_response(isi: bytes) -> list[list[str]]:
+    assert isi.startswith(b"\xef\xbb\xbf")
+    teks = isi.decode("utf-8-sig")
+    return list(csv.reader(io.StringIO(teks)))
+
+
+def test_pratinjau_bidang_kolom_contoh_baris_dipotong_dan_tambahan(
+    admin_impor,
+) -> None:
+    client, session, headers = admin_impor
+    kode = _kecamatan(session)
+    catatan_panjang = "X" * 130
+    rows = [
+        [kode, "Tanaman Pangan", 2024 + i, 100, 40, catatan_panjang]
+        for i in range(12)
+    ]
+    isi = _csv_teks(
+        [
+            " kode_wilayah ",
+            " subsektor ",
+            "tahun",
+            "jumlah_usaha",
+            "jumlah_gurem",
+            "catatan",
+        ],
+        rows,
+    ).encode("utf-8")
+    jumlah_awal = session.query(DataUsahaPertanian).count()
+
+    resp = _pratinjau(client, headers, isi, "banyak_kolom.csv")
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["valid"] is True
+    assert body["jumlah_baris"] == 12
+    assert body["kolom"] == [
+        "kode_wilayah",
+        "subsektor",
+        "tahun",
+        "jumlah_usaha",
+        "jumlah_gurem",
+        "catatan",
+    ]
+    assert len(body["contoh_baris"]) == 10
+    assert body["contoh_baris"][0] == [
+        kode,
+        "Tanaman Pangan",
+        "2024",
+        "100",
+        "40",
+        "X" * 100,
+    ]
+    assert body["contoh_baris"][9][2] == "2033"
+    assert all(len(baris[5]) == 100 for baris in body["contoh_baris"])
+    assert body["kolom_hilang"] == []
+    assert body["kolom_tambahan"] == ["catatan"]
+    assert session.query(DataUsahaPertanian).count() == jumlah_awal
+
+
+def test_pratinjau_kolom_hilang_tetap_mengembalikan_bidang_baru(
+    admin_impor,
+) -> None:
+    client, session, headers = admin_impor
+    kode = _kecamatan(session)
+    isi = _csv_teks(
+        ["kode_wilayah", "subsektor", "tahun", "catatan"],
+        [[kode, "Tanaman Pangan", 2024, "Y" * 120]],
+    ).encode("utf-8")
+
+    resp = _pratinjau(client, headers, isi, "kurang_kolom.csv")
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["valid"] is False
+    assert body["kolom"] == ["kode_wilayah", "subsektor", "tahun", "catatan"]
+    assert body["contoh_baris"] == [[kode, "Tanaman Pangan", "2024", "Y" * 100]]
+    assert body["kolom_hilang"] == ["jumlah_usaha", "jumlah_gurem"]
+    assert body["kolom_tambahan"] == ["catatan"]
+    assert any(
+        g["kode"] == "kolom_wajib_hilang" and g["kolom"] == "jumlah_gurem"
+        for g in body["galat"]
+    )
+    assert session.query(DataUsahaPertanian).count() == 1450
+
+    # Header saja tanpa baris data tetap mengembalikan bidang baru.
+    kosong = _csv_teks(["kode_wilayah", "subsektor", "tahun"], []).encode("utf-8")
+    body_kosong = _pratinjau(client, headers, kosong, "header_saja.csv").json()
+    assert body_kosong["kolom"] == ["kode_wilayah", "subsektor", "tahun"]
+    assert body_kosong["contoh_baris"] == []
+    assert body_kosong["kolom_hilang"] == ["jumlah_usaha", "jumlah_gurem"]
+    assert body_kosong["kolom_tambahan"] == []
+
+
+def test_pratinjau_menolak_pemisah_titik_koma_dan_tab(admin_impor) -> None:
+    client, session, headers = admin_impor
+    kode = _kecamatan(session)
+    kolom = ["kode_wilayah", "subsektor", "tahun", "jumlah_usaha", "jumlah_gurem"]
+    baris = [kode, "Tanaman Pangan", "2024", "100", "40"]
+
+    for pemisah, label in ((";", "titik koma"), ("\t", "tab")):
+        isi = (pemisah.join(kolom) + "\n" + pemisah.join(baris) + "\n").encode(
+            "utf-8"
+        )
+        resp = _pratinjau(client, headers, isi, "salah_pemisah.csv")
+        assert resp.status_code == 400, resp.text
+        detail = resp.json()["detail"]
+        assert detail["kode"] == "pemisah_bukan_koma"
+        assert label in detail["pesan"]
+        assert "simpan CSV dengan pemisah koma" in detail["pesan"]
+
+        resp_komit = _komit(
+            client, headers, isi, {"id_sumber": "1"}, nama="salah_pemisah.csv"
+        )
+        assert resp_komit.status_code == 400
+        assert resp_komit.json()["detail"]["kode"] == "pemisah_bukan_koma"
+
+    assert session.query(DataUsahaPertanian).count() == 1450
+    assert session.query(RiwayatImpor).count() == 0
+
+
+def test_pratinjau_hanya_baca_jumlah_baris_semua_tabel_tetap(
+    admin_impor,
+) -> None:
+    client, session, headers = admin_impor
+    kode = _kecamatan(session)
+    awal = seed_module.row_counts(session)
+    awal["riwayat_impor"] = session.query(RiwayatImpor).count()
+
+    valid = _csv(
+        [
+            [kode, "Tanaman Pangan", 2024, 100, 40],
+            [kode, "Hortikultura", 2024, 50, 10],
+        ]
+    )
+    invalid = _csv([[kode, "Tanaman Pangan", 2024, 10, 20]])
+    semicolon = (
+        "kode_wilayah;subsektor;tahun;jumlah_usaha;jumlah_gurem\n"
+        f"{kode};Tanaman Pangan;2024;10;2\n"
+    ).encode("utf-8")
+
+    assert _pratinjau(client, headers, valid).status_code == 200
+    assert _pratinjau(client, headers, invalid).status_code == 200
+    assert _pratinjau(client, headers, semicolon).status_code == 400
+
+    session.expire_all()
+    sesudah = seed_module.row_counts(session)
+    sesudah["riwayat_impor"] = session.query(RiwayatImpor).count()
+    assert sesudah == awal
+    assert sesudah["data_usaha_pertanian"] == 1450
+
+
+def test_endpoint_skema_template_dan_kode_wilayah(admin_impor) -> None:
+    client, session, headers = admin_impor
+
+    resp = client.get("/api/admin/impor/skema", headers=headers)
+    assert resp.status_code == 200, resp.text
+    assert resp.json() == [dict(kolom) for kolom in SKEMA_KOLOM_IMPOR]
+    assert [kolom["nama"] for kolom in resp.json()] == [
+        "kode_wilayah",
+        "subsektor",
+        "tahun",
+        "jumlah_usaha",
+        "jumlah_gurem",
+    ]
+    for kolom in resp.json():
+        assert set(kolom) == {"nama", "wajib", "tipe", "contoh", "aturan"}
+        assert kolom["wajib"] is True
+        assert kolom["contoh"]
+        assert kolom["aturan"]
+
+    # Template kosong: hanya header, ber-BOM, nama berkas benar.
+    resp = client.get(
+        "/api/admin/impor/template", params={"jenis": "kosong"}, headers=headers
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.headers["content-type"].startswith("text/csv")
+    assert (
+        resp.headers["content-disposition"]
+        == 'attachment; filename="template_impor_pertanian.csv"'
+    )
+    isi_kosong = resp.content
+    baris_kosong = _baca_csv_response(isi_kosong)
+    header = [kolom["nama"] for kolom in SKEMA_KOLOM_IMPOR]
+    assert baris_kosong == [header]
+
+    # Template kosong yang diisi satu baris valid lolos pratinjau.
+    kode = _kecamatan(session)
+    teks_terisi = isi_kosong.decode("utf-8-sig") + (
+        f"{kode},Tanaman Pangan,2024,100,40\n"
+    )
+    body = _pratinjau(
+        client, headers, teks_terisi.encode("utf-8"), "template_terisi.csv"
+    ).json()
+    assert body["valid"] is True
+    assert body["jumlah_baris"] == 1
+    assert body["kolom_hilang"] == []
+    assert body["contoh_baris"] == [[kode, "Tanaman Pangan", "2024", "100", "40"]]
+
+    # Template contoh: header + dua baris placeholder, ditolak validator.
+    resp = client.get(
+        "/api/admin/impor/template", params={"jenis": "contoh"}, headers=headers
+    )
+    assert resp.status_code == 200, resp.text
+    assert (
+        resp.headers["content-disposition"]
+        == 'attachment; filename="template_impor_pertanian.csv"'
+    )
+    isi_contoh = resp.content
+    baris_contoh = _baca_csv_response(isi_contoh)
+    assert baris_contoh[0] == header
+    assert len(baris_contoh) == 3
+    assert all(len(baris) == len(header) for baris in baris_contoh)
+    assert all(baris[0] == "0000000" for baris in baris_contoh[1:])
+    semua_sel = [sel for baris in baris_contoh for sel in baris]
+    assert not any(sel.startswith(("=", "+", "-", "@")) for sel in semua_sel)
+
+    body = _pratinjau(
+        client, headers, isi_contoh, "template_impor_pertanian.csv"
+    ).json()
+    assert body["valid"] is False
+    assert body["kode_tidak_dikenal"] == ["0000000"]
+    assert body["kolom_hilang"] == []
+    galat_kode = [g for g in body["galat"] if g["kode"] == "kode_tidak_dikenal"]
+    assert len(galat_kode) == 2
+    assert {g["baris"] for g in galat_kode} == {2, 3}
+
+    # Template contoh tidak dapat dikomit apa adanya.
+    resp_komit = _komit(
+        client,
+        headers,
+        isi_contoh,
+        {"id_sumber": "1"},
+        nama="template_impor_pertanian.csv",
+    )
+    assert resp_komit.status_code == 422
+    detail = resp_komit.json()["detail"]
+    assert detail["kode"] == "validasi_gagal"
+    assert detail["kode_tidak_dikenal"] == ["0000000"]
+    assert session.query(DataUsahaPertanian).count() == 1450
+    assert session.query(RiwayatImpor).count() == 0
+
+    # Nilai jenis selain kosong/contoh ditolak 422.
+    resp = client.get(
+        "/api/admin/impor/template", params={"jenis": "lain"}, headers=headers
+    )
+    assert resp.status_code == 422
+    assert resp.json()["detail"]["kode"] == "jenis_tidak_valid"
+
+    # Daftar kode wilayah: 290 baris kecamatan dengan kode sebagai teks.
+    resp = client.get("/api/admin/impor/kode-wilayah", headers=headers)
+    assert resp.status_code == 200, resp.text
+    assert resp.headers["content-type"].startswith("text/csv")
+    assert (
+        resp.headers["content-disposition"]
+        == 'attachment; filename="daftar_kode_wilayah.csv"'
+    )
+    baris_wilayah = _baca_csv_response(resp.content)
+    assert baris_wilayah[0] == [
+        "kode_kecamatan",
+        "nama_kecamatan",
+        "kode_kabupaten",
+        "nama_kabupaten",
+    ]
+    data_wilayah = baris_wilayah[1:]
+    assert len(data_wilayah) == 290
+    assert all(len(baris) == 4 for baris in data_wilayah)
+    assert all(
+        len(baris[0]) == 7 and baris[0].isdigit() and len(baris[2]) == 4
+        for baris in data_wilayah
+    )
+    assert [baris[0] for baris in data_wilayah] == sorted(
+        baris[0] for baris in data_wilayah
+    )
+    kode_db = {
+        kode
+        for (kode,) in session.query(Wilayah.kode_wilayah)
+        .filter(Wilayah.tingkat == "kecamatan")
+        .all()
+    }
+    assert {baris[0] for baris in data_wilayah} == kode_db
+    contoh = [baris for baris in data_wilayah if baris[0] == "1101010"]
+    assert contoh == [["1101010", "Teupah Selatan", "1101", "Simeulue"]]
+    semua_sel_wilayah = [sel for baris in baris_wilayah for sel in baris]
+    assert not any(
+        sel.startswith(("=", "+", "-", "@")) for sel in semua_sel_wilayah
+    )
+    assert session.query(DataUsahaPertanian).count() == 1450
+
+
+def test_endpoint_baru_impor_wajib_token(admin_impor) -> None:
+    client, session, _headers = admin_impor
+    for path in (
+        "/api/admin/impor/skema",
+        "/api/admin/impor/template?jenis=kosong",
+        "/api/admin/impor/template?jenis=contoh",
+        "/api/admin/impor/kode-wilayah",
+    ):
+        resp = client.get(path)
+        assert resp.status_code == 401, path
+        assert resp.headers.get("www-authenticate") == "Bearer"
+    assert session.query(DataUsahaPertanian).count() == 1450

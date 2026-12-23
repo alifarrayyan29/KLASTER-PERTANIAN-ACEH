@@ -7,6 +7,7 @@ agar logika dapat diuji tanpa database maupun HTTP.
 
 from __future__ import annotations
 
+import csv
 import io
 import re
 from typing import Mapping
@@ -14,13 +15,50 @@ from typing import Mapping
 import pandas as pd
 
 MAKS_UKURAN_BERKAS = 10 * 1024 * 1024
-KOLOM_WAJIB = [
-    "kode_wilayah",
-    "subsektor",
-    "tahun",
-    "jumlah_usaha",
-    "jumlah_gurem",
+SKEMA_KOLOM_IMPOR = [
+    {
+        "nama": "kode_wilayah",
+        "wajib": True,
+        "tipe": "teks",
+        "contoh": "1101010",
+        "aturan": (
+            "Kode kecamatan 7 digit yang ada di WILAYAH; baca sebagai teks "
+            "tanpa membuang nol di depan"
+        ),
+    },
+    {
+        "nama": "subsektor",
+        "wajib": True,
+        "tipe": "teks",
+        "contoh": "Tanaman Pangan",
+        "aturan": "Nama subsektor sesuai tabel JENIS_SUBSEKTOR",
+    },
+    {
+        "nama": "tahun",
+        "wajib": True,
+        "tipe": "bilangan bulat",
+        "contoh": "2024",
+        "aturan": "Bilangan bulat tahun data",
+    },
+    {
+        "nama": "jumlah_usaha",
+        "wajib": True,
+        "tipe": "bilangan bulat",
+        "contoh": "100",
+        "aturan": "Bilangan bulat >= 0",
+    },
+    {
+        "nama": "jumlah_gurem",
+        "wajib": True,
+        "tipe": "bilangan bulat",
+        "contoh": "40",
+        "aturan": "Bilangan bulat >= 0 dan <= jumlah_usaha",
+    },
 ]
+KOLOM_WAJIB = [
+    kolom["nama"] for kolom in SKEMA_KOLOM_IMPOR if kolom["wajib"]
+]
+_NAMA_KOLOM_SKEMA = {kolom["nama"] for kolom in SKEMA_KOLOM_IMPOR}
 
 _POLA_BULAT = re.compile(r"^[+-]?\d+$")
 _TANDA_BINER = (
@@ -124,6 +162,35 @@ def _pesan_angka(baris: int, kolom: str, kode: str, nilai: str) -> dict:
     return _galat(baris, kolom, kode, pesan)
 
 
+def _periksa_pemisah_bukan_koma(teks: str) -> None:
+    """Tolak header yang jelas memakai pemisah ; atau tab, bukan koma."""
+    header = ""
+    for baris in teks.lstrip("\ufeff").splitlines():
+        if baris.strip():
+            header = baris
+            break
+    if not header:
+        return
+    try:
+        kolom_koma = [sel.strip() for sel in next(csv.reader([header]))]
+    except csv.Error:
+        kolom_koma = [sel.strip() for sel in header.split(",")]
+    if all(nama in kolom_koma for nama in KOLOM_WAJIB):
+        return
+    for pemisah, label in ((";", "titik koma"), ("\t", "tab")):
+        if pemisah not in header:
+            continue
+        try:
+            sel = [bagian.strip() for bagian in next(csv.reader([header], delimiter=pemisah))]
+        except csv.Error:
+            sel = [bagian.strip() for bagian in header.split(pemisah)]
+        if len(sel) > 1 and any(nama in sel for nama in KOLOM_WAJIB):
+            raise GalatBerkas(
+                "pemisah_bukan_koma",
+                f"Pemisah kolom terdeteksi {label}; simpan CSV dengan pemisah koma",
+            )
+
+
 def validasi_csv(
     teks: str,
     kode_kecamatan: set[str] | Mapping[str, object],
@@ -134,13 +201,16 @@ def validasi_csv(
     ``kode_kecamatan`` adalah himpunan kode wilayah tingkat kecamatan yang
     sah; ``nama_subsektor`` memetakan nama subsektor ke ``id_subsektor``.
     Hasil memuat kunci ``jumlah_baris``, ``tahun_terdeteksi``,
-    ``kode_tidak_dikenal``, ``galat``, ``valid``, dan ``baris`` (baris
-    ternormalisasi yang seluruh kolomnya sah, untuk dipakai saat komit).
+    ``kode_tidak_dikenal``, ``galat``, ``valid``, ``baris`` (baris
+    ternormalisasi yang seluruh kolomnya sah, untuk dipakai saat komit),
+    ``kolom``, ``contoh_baris``, ``kolom_hilang``, dan ``kolom_tambahan``.
     """
     galat: list[dict] = []
     tahun_terdeteksi: set[int] = set()
     kode_tidak_dikenal: set[str] = set()
     baris_valid: list[dict] = []
+
+    _periksa_pemisah_bukan_koma(teks)
 
     try:
         data = pd.read_csv(
@@ -158,15 +228,21 @@ def validasi_csv(
         ) from exc
 
     data.columns = [str(kolom).strip() for kolom in data.columns]
-    hilang = [kolom for kolom in KOLOM_WAJIB if kolom not in data.columns]
-    if hilang:
-        for kolom in hilang:
+    kolom = [str(nama) for nama in data.columns]
+    kolom_hilang = [nama for nama in KOLOM_WAJIB if nama not in kolom]
+    kolom_tambahan = [nama for nama in kolom if nama not in _NAMA_KOLOM_SKEMA]
+    contoh_baris = [
+        [str(nilai)[:100] for nilai in baris]
+        for baris in data.head(10).itertuples(index=False, name=None)
+    ]
+    if kolom_hilang:
+        for kolom_wajib in kolom_hilang:
             galat.append(
                 _galat(
                     1,
-                    kolom,
+                    kolom_wajib,
                     "kolom_wajib_hilang",
-                    f"Kolom wajib '{kolom}' tidak ditemukan pada header",
+                    f"Kolom wajib '{kolom_wajib}' tidak ditemukan pada header",
                 )
             )
         return {
@@ -176,6 +252,10 @@ def validasi_csv(
             "galat": galat,
             "valid": False,
             "baris": [],
+            "kolom": kolom,
+            "contoh_baris": contoh_baris,
+            "kolom_hilang": kolom_hilang,
+            "kolom_tambahan": kolom_tambahan,
         }
 
     if len(data) == 0:
@@ -324,4 +404,8 @@ def validasi_csv(
         "galat": galat,
         "valid": len(galat) == 0,
         "baris": baris_valid,
+        "kolom": kolom,
+        "contoh_baris": contoh_baris,
+        "kolom_hilang": kolom_hilang,
+        "kolom_tambahan": kolom_tambahan,
     }
