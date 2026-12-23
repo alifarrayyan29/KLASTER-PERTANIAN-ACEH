@@ -343,8 +343,7 @@ backups/            hasil cadangan database (lokal, di-ignore git)
 ```
 
 Folder `frontend/` berada di root repo sejajar `backend/` (bukan di dalam
-`backend/`). Berkas di luar `data/raw/` pada folder `data/` adalah salinan
-lama di ruang kerja dan tidak dibaca aplikasi; sumber seed hanya `data/raw/`.
+`backend/`). Sumber seed hanya `data/raw/`.
 
 ## Catatan deploy
 

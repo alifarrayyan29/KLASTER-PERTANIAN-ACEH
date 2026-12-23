@@ -495,10 +495,6 @@ export default function DashboardPertanianPage() {
             />
               </>
             )}
-            <Footer
-              jumlahCluster={metode?.jumlah_cluster ?? null}
-              namaPenyusun={config.namaPenyusun}
-            />
           </main>
         ) : (
           <main className="space-y-4">
@@ -529,6 +525,10 @@ export default function DashboardPertanianPage() {
           </main>
         )}
       </div>
+      <Footer
+        jumlahCluster={metode?.jumlah_cluster ?? null}
+        namaPenyusun={config.namaPenyusun}
+      />
     </div>
   );
 }

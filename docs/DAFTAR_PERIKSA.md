@@ -2,7 +2,7 @@
 
 Pemeriksaan akhir Tahap 15b pada kondisi kode terakhir (v1.0.0). Hasil
 pengujian saat pemeriksaan: **backend pytest 122 lulus** (termasuk 2 uji
-hardening baru), **frontend Vitest 93 lulus**, **`npm run build` berhasil**.
+hardening baru), **frontend Vitest 116 lulus**, **`npm run build` berhasil**.
 Nilai terukur diambil dari API/database hasil seed yang sama dengan yang
 diuji. Bagian A–C dipertahankan dari pemeriksaan Tahap 10 dan diperbarui
 bila keadaan kode sudah berubah; bagian D–E ditambahkan pada Tahap 15b.
@@ -113,11 +113,9 @@ klaster), logo berupa tiga kotak placeholder berlabel “Logo”, dan font
 Inter dimuat lokal dari paket `@fontsource/inter`.
 
 ### (vii) Hal lain yang ditemukan
-- **Nama penyusun masih placeholder.** `namaPenyusun` di
-  `config/app_config.json` masih `"[NAMA PENYUSUN]"` karena nama belum
-  diberikan pemilik; footer menampilkannya apa adanya. Harus diisi
-  sebelum publikasi (bukan kegagalan pengujian — tidak ada nilai yang
-  dapat diuji tanpa nama dari pemilik).
+- **Nama penyusun sudah terisi.** `namaPenyusun` di
+  `config/app_config.json` adalah `Cynthia Efendi` dan ditampilkan pada
+  footer aplikasi.
 - **Teks AGENTS.md menyebut “URL basemap”** (aturan 10), yang sudah tidak
   berlaku setelah Tahap 5b menghapus tile eksternal; spesifikasi
   tampilan dan konfigurasi terkini memakai atribusi batas wilayah BIG.
@@ -130,11 +128,6 @@ Inter dimuat lokal dari paket `@fontsource/inter`.
   `http://localhost:5173`; sejak Tahap 15b daftar origin dibaca dari
   variabel lingkungan `CORS_ORIGINS` (tanpa wildcard) sehingga domain
   produksi harus diisi sebelum deploy (lihat `docs/DEPLOY.md`).
-- **Salinan data lama di luar `data/raw/`.** Folder `data/` memuat
-  salinan berkas yang sudah ada sebelum inisialisasi git; aplikasi hanya
-  membaca `data/raw/`. Salinan itu tidak dipakai dan berpotensi
-  membingungkan — disarankan pemilik membersihkannya secara manual
-  (tidak dilakukan pada tahap dokumentasi ini).
 - **Endpoint profil-klaster sendiri tetap menerapkan filter klaster**
   bila dipanggil langsung dengan parameter itu; perilaku “selalu empat
   baris” dicapai karena klien frontend menghilangkan parameter klaster

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -251,5 +251,24 @@ describe("Router portal (Tahap 11)", () => {
       expect(window.location.search).toContain("klaster=0"),
     );
     expect(window.location.pathname).toBe("/layanan/pertanian");
+  });
+
+  it("menampilkan satu footer di dashboard dengan atribusi, nama penyusun sekali, dan tautan Admin", async () => {
+    renderDi("/layanan/pertanian?tahun=2023");
+    await screen.findByRole("heading", { name: "Empat Karakter Pertanian Aceh" });
+    const footer = screen.getAllByRole("contentinfo");
+    expect(footer).toHaveLength(1);
+    expect(footer[0]).toHaveTextContent(config.portalAtribusi);
+    expect(footer[0]).toHaveTextContent(`Disusun oleh ${config.namaPenyusun}`);
+    expect(footer[0].textContent?.split(config.namaPenyusun)).toHaveLength(2);
+    expect(
+      within(footer[0]).getByRole("link", { name: "Admin" }),
+    ).toHaveAttribute("href", "/admin");
+    expect(
+      within(screen.getByRole("navigation", { name: "Navigasi portal" })).queryByRole(
+        "link",
+        { name: "Admin" },
+      ),
+    ).toBeNull();
   });
 });
