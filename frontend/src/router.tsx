@@ -5,6 +5,7 @@ import PortalLayout from "./layouts/PortalLayout";
 import BerandaPage from "./pages/BerandaPage";
 import DaftarLayananPage from "./pages/DaftarLayananPage";
 import DashboardPertanianPage from "./pages/DashboardPertanianPage";
+import PanduanPage from "./pages/PanduanPage";
 import TidakDitemukanPage from "./pages/TidakDitemukanPage";
 import AdminImporPage from "./pages/admin/AdminImporPage";
 import AdminKlasterDetailPage from "./pages/admin/AdminKlasterDetailPage";
@@ -19,6 +20,7 @@ export const routes: RouteObject[] = [
       { path: "/", element: <BerandaPage /> },
       { path: "/layanan", element: <DaftarLayananPage /> },
       { path: "/layanan/pertanian", element: <DashboardPertanianPage /> },
+      { path: "/panduan", element: <PanduanPage /> },
       { path: "*", element: <TidakDitemukanPage /> },
     ],
   },

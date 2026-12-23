@@ -40,6 +40,7 @@ Peta rute:
 - `/` — halaman portal (beranda).
 - `/layanan` — daftar layanan.
 - `/layanan/pertanian` — dashboard 'Empat Karakter Pertanian Aceh' (Halaman 1 dan Halaman 2 pada spesifikasi ini).
+- `/panduan` — panduan penggunaan dashboard, arti klaster & gurem, alur ML, dan alur admin.
 - `*` — halaman 404 untuk rute yang tidak dikenal.
 Alihan: `/?tab=...` dialihkan ke `/layanan/pertanian?tab=...` (parameter `tab` dipertahankan).
 

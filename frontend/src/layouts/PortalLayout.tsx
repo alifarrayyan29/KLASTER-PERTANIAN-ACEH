@@ -54,6 +54,9 @@ export default function PortalLayout() {
             <NavLink to="/layanan" className={kelasNav}>
               Layanan
             </NavLink>
+            <NavLink to="/panduan" className={kelasNav}>
+              Panduan
+            </NavLink>
             <NavLink to="/admin" className={kelasNav}>
               Admin
             </NavLink>

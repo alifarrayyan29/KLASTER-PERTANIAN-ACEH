@@ -271,4 +271,19 @@ describe("Router portal (Tahap 11)", () => {
       ),
     ).toHaveAttribute("href", "/admin");
   });
+
+  it("menavigasi ke halaman Panduan lewat menu navigasi atas", async () => {
+    const router = renderDi("/");
+    fireEvent.click(screen.getByRole("link", { name: "Panduan" }));
+    expect(router.state.location.pathname).toBe("/panduan");
+    expect(
+      await screen.findByRole("heading", {
+        name: /Panduan Portal & Dashboard Pertanian Aceh/,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Panduan" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
 });

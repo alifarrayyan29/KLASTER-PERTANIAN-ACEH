@@ -45,6 +45,6 @@ describe("Rute admin dan tautan footer (Tahap 15a)", () => {
       within(navigasiPortal)
         .getAllByRole("link")
         .map((tautan) => tautan.textContent),
-    ).toEqual(["Beranda", "Layanan", "Admin"]);
+    ).toEqual(["Beranda", "Layanan", "Panduan", "Admin"]);
   });
 });

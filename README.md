@@ -239,6 +239,7 @@ Buka <http://localhost:5173>. Pemeriksaan cepat backend:
 | `/` | Beranda portal |
 | `/layanan` | Daftar layanan |
 | `/layanan/pertanian` | Dashboard Empat Karakter Pertanian Aceh |
+| `/panduan` | Panduan pengguna, klaster & gurem, alur ML, dan admin |
 | `*` | Halaman 404 |
 | `/admin/masuk` | Halaman masuk admin |
 | `/admin` | Ringkasan admin |
