@@ -95,8 +95,9 @@ export default function ClusterList({
               </span>
               <span className="min-w-0 flex-1">
                 <span
-                  className="block truncate font-bold"
+                  className="block whitespace-normal break-words font-bold"
                   style={{ color: WARNA_KLASTER[item.nomor_cluster] }}
+                  title={item.nama_cluster}
                 >
                   {item.nama_cluster}
                 </span>

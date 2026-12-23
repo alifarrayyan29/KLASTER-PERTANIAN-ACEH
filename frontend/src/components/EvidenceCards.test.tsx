@@ -61,5 +61,7 @@ describe("ProfilClusterTable", () => {
     expect(screen.getByText("50,52%")).toBeInTheDocument();
     expect(screen.getByText("63,80%")).toBeInTheDocument();
     expect(screen.getByText("89")).toBeInTheDocument();
+    const titik = document.querySelector("table tbody td span span");
+    expect(titik).toHaveClass("shrink-0", "rounded-full");
   });
 });

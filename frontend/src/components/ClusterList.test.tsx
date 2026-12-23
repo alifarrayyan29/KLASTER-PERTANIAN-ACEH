@@ -36,6 +36,21 @@ describe("ClusterList", () => {
     expect(onSelect).toHaveBeenCalledWith(3);
   });
 
+  it("membungkus nama klaster panjang tanpa memotong dan menyediakan title", () => {
+    render(
+      <ClusterList profil={profilTiruan} selectedKlaster="" onSelect={vi.fn()} />,
+    );
+    const namaPanjang = screen.getByText(
+      "Perkebunan-Hortikultura Dataran Tinggi",
+    );
+    expect(namaPanjang).not.toHaveClass("truncate");
+    expect(namaPanjang).toHaveClass("whitespace-normal", "break-words");
+    expect(namaPanjang).toHaveAttribute(
+      "title",
+      "Perkebunan-Hortikultura Dataran Tinggi",
+    );
+  });
+
   it("menandai baris terpilih dengan aria-pressed", () => {
     render(
       <ClusterList profil={profilTiruan} selectedKlaster="0" onSelect={vi.fn()} />,

@@ -57,7 +57,7 @@ export default function ProfilClusterTable({
                   <td className="px-2 py-2">
                     <span className="inline-flex items-center gap-1.5 font-semibold">
                       <span
-                        className="h-2.5 w-2.5 rounded-full"
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
                         style={{ backgroundColor: WARNA_KLASTER[row.nomor_cluster] }}
                         aria-hidden="true"
                       />
