@@ -220,6 +220,7 @@ export default function ClusterStackCard({
                   dataKey={nama}
                   stackId="total"
                   fill={WARNA_SUBSEKTOR[nama]}
+                  isAnimationActive={false}
                 >
                   <LabelList
                     dataKey={nama}

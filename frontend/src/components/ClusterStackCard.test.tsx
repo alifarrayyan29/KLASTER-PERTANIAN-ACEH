@@ -71,6 +71,81 @@ describe("ClusterStackCard (keputusan A3)", () => {
     );
   });
 
+  it("mempertahankan segmen dan label setelah data diperbarui berturut-turut", () => {
+    const rect = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue({
+        x: 0,
+        y: 0,
+        top: 0,
+        left: 0,
+        right: 720,
+        bottom: 320,
+        width: 720,
+        height: 320,
+        toJSON: () => ({}),
+      } as DOMRect);
+    try {
+      const { container, rerender } = render(
+        <ClusterStackCard
+          profil={profil}
+          selectedKlaster=""
+          loading={false}
+          error={null}
+        />,
+      );
+      const pastikanSegmenDanLabel = (teks: string[]) => {
+        expect(container.querySelectorAll(".recharts-bar-rectangle").length).toBeGreaterThan(0);
+        for (const t of teks) {
+          expect(screen.getAllByText(t).length).toBeGreaterThan(0);
+        }
+      };
+      pastikanSegmenDanLabel(["50,00%", "20,00%"]);
+
+      const profilBaru = profil.map((item) => ({
+        ...item,
+        komposisi_usaha_persen: {
+          ...item.komposisi_usaha_persen,
+          "Tanaman Pangan": 40,
+          Hortikultura: 30,
+        },
+      }));
+      rerender(
+        <ClusterStackCard
+          profil={profilBaru}
+          selectedKlaster="1"
+          loading={false}
+          error={null}
+        />,
+      );
+      pastikanSegmenDanLabel(["40,00%", "30,00%"]);
+      expect(screen.getAllByText("40,00%").length).toBeGreaterThan(0);
+      expect(screen.getAllByText("30,00%").length).toBeGreaterThan(0);
+
+      const profilKetiga = profil.map((item) => ({
+        ...item,
+        komposisi_usaha_persen: {
+          ...item.komposisi_usaha_persen,
+          "Tanaman Pangan": 25,
+          Perkebunan: 45,
+        },
+      }));
+      rerender(
+        <ClusterStackCard
+          profil={profilKetiga}
+          selectedKlaster="2"
+          loading={false}
+          error={null}
+        />,
+      );
+      pastikanSegmenDanLabel(["25,00%", "45,00%"]);
+      expect(screen.getAllByText("25,00%").length).toBeGreaterThan(0);
+      expect(screen.getAllByText("45,00%").length).toBeGreaterThan(0);
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
   it("memecah nama klaster panjang agar label sumbu tidak terpotong", () => {
     render(
       <svg>

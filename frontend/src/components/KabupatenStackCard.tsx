@@ -126,6 +126,7 @@ export default function KabupatenStackCard({
                   dataKey={key}
                   stackId="total"
                   fill={WARNA_KLASTER[i]}
+                  isAnimationActive={false}
                 >
                   <LabelList
                     dataKey={key}

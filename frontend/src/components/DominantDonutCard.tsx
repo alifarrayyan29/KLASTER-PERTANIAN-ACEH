@@ -64,7 +64,7 @@ export default function DominantDonutCard({ data, loading, error, onRetry }: Dom
             className="relative"
           >
             <ResponsiveContainer width="100%" height={230}>
-              <PieChart>
+              <PieChart margin={{ top: 12, right: 12, bottom: 12, left: 12 }}>
                 <Pie
                   data={data}
                   dataKey="jumlah_kecamatan"
@@ -73,6 +73,8 @@ export default function DominantDonutCard({ data, loading, error, onRetry }: Dom
                   outerRadius={88}
                   paddingAngle={1.5}
                   label={(props: LabelProps) => <DonutLabel {...props} />}
+                  labelLine={false}
+                  isAnimationActive={false}
                 >
                   {data.map((item) => (
                     <Cell key={item.subsektor} fill={WARNA_SUBSEKTOR[item.subsektor]} />
