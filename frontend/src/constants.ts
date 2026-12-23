@@ -3,10 +3,10 @@
  * Warna di sini adalah satu-satunya sumber nilai hex klaster di frontend.
  */
 export const WARNA_KLASTER: Record<number, string> = {
-  0: "#2196F3",
-  1: "#FF9800",
-  2: "#2E9D3A",
-  3: "#E53935",
+  0: "#2563EB",
+  1: "#F97316",
+  2: "#7C3AED",
+  3: "#DC2626",
 };
 
 export const WARNA_KLASTER_DEFAULT = "#607D8B";
@@ -32,10 +32,10 @@ export const URUTAN_SUBSEKTOR = [
 
 export const WARNA_SUBSEKTOR: Record<string, string> = {
   "Tanaman Pangan": "#FFC107",
-  Hortikultura: "#4CAF50",
+  Hortikultura: "#8BC34A",
   Perkebunan: "#1B4332",
   Peternakan: "#B5714F",
-  Perikanan: "#64B5F6",
+  Perikanan: "#14B8A6",
 };
 
 export const WARNA_SOROTAN = "#FFE066";

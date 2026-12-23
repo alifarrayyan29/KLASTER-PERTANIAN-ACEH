@@ -5,8 +5,9 @@ PALET WARNA
 - Hijau tua #1B4332 (header, banner, teks judul), hijau menengah #2D6A4F (garis tepi, tombol)
 - Latar halaman hijau pucat #E9F0E1; kartu putih; kartu angka beige #D2CDB4 dengan teks hijau tua
 - Emas #F4C430 (aksen teks kecil dan tombol Riset); sorotan kuning #FFE066 dengan teks gelap
-- Subsektor: Pangan #FFC107, Horti #4CAF50, Kebun #1B4332, Ternak #B5714F, Ikan #64B5F6
-- Klaster: 0 biru #2196F3, 1 oranye #FF9800, 2 hijau #2E9D3A, 3 merah #E53935
+- Subsektor: Pangan #FFC107, Horti #8BC34A, Kebun #1B4332, Ternak #B5714F, Ikan #14B8A6
+- Klaster: 0 biru #2563EB, 1 oranye #F97316, 2 ungu #7C3AED, 3 merah #DC2626
+- Jarak warna CIE76 antar 20 pasangan klaster-subsektor minimal 44,3 (ambang >= 30)
 - Font sans-serif tegas (mis. Roboto atau Inter), judul besar tebal.
 
 HALAMAN 1: 'Gambaran dan Klaster' (lebar acuan 1440 px)
