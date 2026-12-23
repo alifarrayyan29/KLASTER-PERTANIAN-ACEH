@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 
 import {
+  daftarKolomImpor,
   daftarSumberData,
   komitImpor,
   pesanGalatAdmin,
   pratinjauImpor,
   riwayatImpor,
+  unduhDaftarKodeWilayah,
+  unduhTemplateImpor,
+  type KolomSkemaImpor,
   type KomitImpor,
   type PratinjauImpor,
   type RiwayatImpor,
@@ -16,6 +20,9 @@ import { formatAngkaId, formatDesimalId } from "../../lib/format";
 
 const MAKS_UKURAN_BYTE = 10 * 1024 * 1024;
 const BATAS_GALAT_TAMPIL = 20;
+const NAMA_TEMPLATE_IMPOR = "template_impor_pertanian.csv";
+const NAMA_KODE_WILAYAH = "daftar_kode_wilayah.csv";
+type JenisUnduhan = "kosong" | "contoh" | "kode";
 
 function formatUkuran(byte: number): string {
   if (byte < 1024) return `${byte} B`;
@@ -25,6 +32,30 @@ function formatUkuran(byte: number): string {
 
 function formatTahun(tahun: number | number[]): string {
   return Array.isArray(tahun) ? tahun.join(", ") : String(tahun);
+}
+
+function simpanBlobSebagaiBerkas(blob: Blob, namaBerkas: string): void {
+  const url = URL.createObjectURL(blob);
+  const tautan = document.createElement("a");
+  tautan.href = url;
+  tautan.download = namaBerkas;
+  tautan.rel = "noopener";
+  document.body.appendChild(tautan);
+  tautan.click();
+  tautan.remove();
+  URL.revokeObjectURL(url);
+}
+
+function galatPadaSel(
+  daftarGalat: PratinjauImpor["galat"],
+  kolom: string,
+): PratinjauImpor["galat"] {
+  return daftarGalat.filter((galat) =>
+    galat.kolom
+      .split(",")
+      .map((bagian) => bagian.trim())
+      .includes(kolom),
+  );
 }
 
 export default function AdminImporPage() {
@@ -53,6 +84,31 @@ export default function AdminImporPage() {
   const [sedangKomit, setSedangKomit] = useState(false);
   const [galatKomit, setGalatKomit] = useState<string | null>(null);
   const [hasilKomit, setHasilKomit] = useState<KomitImpor | null>(null);
+
+  const [skema, setSkema] = useState<KolomSkemaImpor[] | null>(null);
+  const [galatSkema, setGalatSkema] = useState<string | null>(null);
+  const [versiSkema, setVersiSkema] = useState(0);
+  const [sedangUnduh, setSedangUnduh] = useState<JenisUnduhan | null>(null);
+  const [galatUnduh, setGalatUnduh] = useState<string | null>(null);
+
+  useEffect(() => {
+    let aktif = true;
+    const controller = new AbortController();
+    setGalatSkema(null);
+    daftarKolomImpor(controller.signal)
+      .then((data) => {
+        if (aktif) setSkema(data);
+      })
+      .catch((error: unknown) => {
+        if (!aktif) return;
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        setGalatSkema(pesanGalatAdmin(error));
+      });
+    return () => {
+      aktif = false;
+      controller.abort();
+    };
+  }, [versiSkema]);
 
   useEffect(() => {
     let aktif = true;
@@ -191,12 +247,32 @@ export default function AdminImporPage() {
     }
   };
 
+  const jalankanUnduh = async (jenis: JenisUnduhan) => {
+    setSedangUnduh(jenis);
+    setGalatUnduh(null);
+    try {
+      if (jenis === "kode") {
+        const blob = await unduhDaftarKodeWilayah();
+        simpanBlobSebagaiBerkas(blob, NAMA_KODE_WILAYAH);
+      } else {
+        const blob = await unduhTemplateImpor(jenis);
+        simpanBlobSebagaiBerkas(blob, NAMA_TEMPLATE_IMPOR);
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      setGalatUnduh(pesanGalatAdmin(error));
+    } finally {
+      setSedangUnduh(null);
+    }
+  };
+
   const galatTampil = pratinjau
     ? pratinjau.galat.slice(0, BATAS_GALAT_TAMPIL)
     : [];
   const sisaGalat = pratinjau
     ? pratinjau.galat.length - galatTampil.length
     : 0;
+  const barisPratinjau = pratinjau ? pratinjau.contoh_baris.slice(0, 10) : [];
 
   return (
     <div className="space-y-6">
@@ -241,6 +317,150 @@ export default function AdminImporPage() {
           >
             3. Komit DB
           </span>
+        </div>
+      </section>
+
+      <section
+        aria-labelledby="judul-template-panduan"
+        className="space-y-4 rounded-3xl border border-hijauMenengah/15 bg-white p-6 shadow-sm"
+      >
+        <div>
+          <h2
+            id="judul-template-panduan"
+            className="text-lg font-extrabold text-hijauTua"
+          >
+            Template dan panduan
+          </h2>
+          <p className="mt-0.5 text-xs text-hijauMenengah">
+            Unduh kerangka CSV resmi atau daftar kode wilayah, lalu gunakan
+            tabel panduan kolom di bawah.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => jalankanUnduh("kosong")}
+            disabled={sedangUnduh !== null}
+            aria-describedby="catatan-template"
+            className="rounded-xl border-2 border-hijauMenengah px-4 py-2 text-sm font-bold text-hijauTua transition hover:bg-latarPucat disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-hijauMenengah"
+          >
+            Unduh template kosong
+          </button>
+          <button
+            type="button"
+            onClick={() => jalankanUnduh("contoh")}
+            disabled={sedangUnduh !== null}
+            aria-describedby="catatan-template"
+            className="rounded-xl border-2 border-hijauMenengah px-4 py-2 text-sm font-bold text-hijauTua transition hover:bg-latarPucat disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-hijauMenengah"
+          >
+            Unduh template contoh
+          </button>
+          <button
+            type="button"
+            onClick={() => jalankanUnduh("kode")}
+            disabled={sedangUnduh !== null}
+            className="rounded-xl border-2 border-hijauMenengah px-4 py-2 text-sm font-bold text-hijauTua transition hover:bg-latarPucat disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-hijauMenengah"
+          >
+            Unduh daftar kode wilayah
+          </button>
+          {sedangUnduh !== null && (
+            <span
+              role="status"
+              className="text-sm font-semibold text-hijauMenengah"
+            >
+              Menyiapkan unduhan…
+            </span>
+          )}
+        </div>
+
+        {galatUnduh && (
+          <p
+            role="alert"
+            className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"
+          >
+            {galatUnduh}
+          </p>
+        )}
+
+        <p
+          id="catatan-template"
+          className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950"
+        >
+          Simpan kolom kode sebagai teks, gunakan pemisah koma, dan ganti baris
+          contoh dengan data Anda. Baris contoh sengaja akan ditolak.
+        </p>
+
+        <div className="space-y-2">
+          <h3
+            id="judul-panduan-kolom"
+            className="text-sm font-extrabold text-hijauTua"
+          >
+            Panduan kolom
+          </h3>
+          {skema === null && !galatSkema && (
+            <p role="status" className="text-sm text-hijauMenengah">
+              Memuat panduan kolom…
+            </p>
+          )}
+          {galatSkema && (
+            <div
+              role="alert"
+              className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800"
+            >
+              {galatSkema}{" "}
+              <button
+                type="button"
+                onClick={() => setVersiSkema((v) => v + 1)}
+                className="font-bold underline focus:outline-none focus-visible:ring-2 focus-visible:ring-hijauMenengah"
+              >
+                Coba lagi
+              </button>
+            </div>
+          )}
+          {skema !== null && (
+            <div className="overflow-x-auto rounded-xl border border-hijauMenengah/15">
+              <table
+                aria-labelledby="judul-panduan-kolom"
+                className="min-w-full border-collapse text-left text-sm"
+              >
+                <caption className="sr-only">
+                  Panduan kolom skema impor data pertanian
+                </caption>
+                <thead className="bg-latarPucat/70">
+                  <tr className="border-b border-hijauMenengah/20 text-xs uppercase tracking-wide text-hijauMenengah">
+                    <th scope="col" className="px-3 py-2.5">Kolom</th>
+                    <th scope="col" className="px-3 py-2.5">Wajib</th>
+                    <th scope="col" className="px-3 py-2.5">Tipe</th>
+                    <th scope="col" className="px-3 py-2.5">Contoh</th>
+                    <th scope="col" className="px-3 py-2.5">Aturan</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {skema.map((kolom) => (
+                    <tr
+                      key={kolom.nama}
+                      className="border-b border-hijauMenengah/10 align-top odd:bg-white even:bg-latarPucat/20"
+                    >
+                      <td className="px-3 py-2 font-mono text-xs font-bold text-hijauTua">
+                        {kolom.nama}
+                      </td>
+                      <td className="px-3 py-2">
+                        {kolom.wajib ? "Ya" : "Tidak"}
+                      </td>
+                      <td className="px-3 py-2">{kolom.tipe}</td>
+                      <td className="px-3 py-2 font-mono text-xs">
+                        {kolom.contoh}
+                      </td>
+                      <td className="px-3 py-2 text-hijauMenengah">
+                        {kolom.aturan}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </section>
 
@@ -565,6 +785,32 @@ export default function AdminImporPage() {
             </div>
           </dl>
 
+          {pratinjau.kolom_hilang.length > 0 && (
+            <div
+              role="alert"
+              className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900"
+            >
+              <p className="font-bold">
+                {`Kolom wajib hilang: ${pratinjau.kolom_hilang.join(", ")}`}
+              </p>
+              <p className="mt-1">
+                Tambahkan kolom tersebut pada baris header (baris 1), lalu
+                unggah ulang berkas dan jalankan pratinjau lagi.
+              </p>
+            </div>
+          )}
+          {pratinjau.kolom_tambahan.length > 0 && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+              <p className="font-bold">
+                {`Kolom tambahan di luar skema (diabaikan saat impor): ${pratinjau.kolom_tambahan.join(", ")}`}
+              </p>
+              <p className="mt-1">
+                Hapus kolom tambahan bila tidak diperlukan, atau biarkan karena
+                nilainya tidak akan disimpan.
+              </p>
+            </div>
+          )}
+
           {pratinjau.valid ? (
             <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-900">
               Pratinjau bersih. Berkas siap dikomit setelah sumber data dipilih.
@@ -618,6 +864,145 @@ export default function AdminImporPage() {
                     pratinjau ulang.
                   </p>
                 )}
+              </div>
+            </div>
+          )}
+
+          {pratinjau.kolom.length > 0 && (
+            <div className="space-y-3 border-t border-hijauMenengah/10 pt-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3
+                  id="judul-pratinjau-data"
+                  className="text-base font-extrabold text-hijauTua"
+                >
+                  Pratinjau data
+                </h3>
+                <p className="text-xs font-semibold text-hijauMenengah">
+                  {`Menampilkan ${formatAngkaId(barisPratinjau.length)} dari ${formatAngkaId(pratinjau.jumlah_baris)} baris`}
+                </p>
+              </div>
+              <div
+                role="region"
+                aria-label="Tabel pratinjau data dapat digulir horizontal"
+                tabIndex={0}
+                className="overflow-x-auto rounded-xl border border-hijauMenengah/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-hijauMenengah"
+              >
+                <table
+                  aria-labelledby="judul-pratinjau-data"
+                  className="min-w-max border-collapse text-left text-sm"
+                >
+                  <caption className="sr-only">
+                    {`Pratinjau data ${formatAngkaId(barisPratinjau.length)} dari ${formatAngkaId(pratinjau.jumlah_baris)} baris; baris 1 adalah header berkas`}
+                  </caption>
+                  <thead className="bg-latarPucat/70">
+                    <tr className="border-b border-hijauMenengah/20 text-xs uppercase tracking-wide text-hijauMenengah">
+                      <th scope="col" className="px-3 py-2.5">Baris</th>
+                      {pratinjau.kolom.map((namaKolom, indeksKolom) => (
+                        <th
+                          key={`${namaKolom}-${indeksKolom}`}
+                          scope="col"
+                          className="whitespace-nowrap px-3 py-2.5"
+                        >
+                          {namaKolom}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {barisPratinjau.map((baris, indeksBaris) => {
+                      const nomorBaris = indeksBaris + 2;
+                      const galatBaris = pratinjau.galat.filter(
+                        (galat) => galat.baris === nomorBaris,
+                      );
+                      const barisBergalat = galatBaris.length > 0;
+                      return (
+                        <tr
+                          key={nomorBaris}
+                          data-galat={barisBergalat ? "true" : undefined}
+                          className={
+                            barisBergalat
+                              ? "border-b border-red-200 bg-red-50 align-top"
+                              : "border-b border-hijauMenengah/10 align-top odd:bg-white even:bg-latarPucat/20"
+                          }
+                        >
+                          <th
+                            scope="row"
+                            className={
+                              barisBergalat
+                                ? "border-l-4 border-red-600 bg-red-100 px-3 py-2 text-left font-bold text-red-950"
+                                : "px-3 py-2 text-left font-bold text-hijauTua"
+                            }
+                          >
+                            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                              {barisBergalat && (
+                                <span
+                                  aria-hidden="true"
+                                  className="text-base leading-none text-red-700"
+                                >
+                                  ⚠
+                                </span>
+                              )}
+                              <span>{nomorBaris}</span>
+                              {barisBergalat && (
+                                <span className="rounded-full bg-red-700 px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white">
+                                  galat
+                                </span>
+                              )}
+                            </span>
+                          </th>
+                          {pratinjau.kolom.map((namaKolom, indeksKolom) => {
+                            const teksSel = baris[indeksKolom] ?? "";
+                            const galatSel = galatPadaSel(galatBaris, namaKolom);
+                            const pesanSel = galatSel
+                              .map((galat) => galat.pesan)
+                              .join(" ");
+                            return (
+                              <td
+                                key={`${namaKolom}-${indeksKolom}`}
+                                data-galat={
+                                  galatSel.length > 0 ? "true" : undefined
+                                }
+                                title={pesanSel || undefined}
+                                className={
+                                  galatSel.length > 0
+                                    ? "border-l-2 border-red-400 bg-red-100 px-3 py-2 align-top font-bold text-red-950 ring-1 ring-inset ring-red-500/60"
+                                    : "px-3 py-2 align-top text-hijauTua"
+                                }
+                              >
+                                <span className="flex items-start gap-1">
+                                  {galatSel.length > 0 && (
+                                    <span
+                                      aria-hidden="true"
+                                      className="mt-0.5 text-red-700"
+                                    >
+                                      ⚠
+                                    </span>
+                                  )}
+                                  <span
+                                    className="block max-w-[18rem] truncate"
+                                    title={teksSel}
+                                  >
+                                    {teksSel}
+                                  </span>
+                                </span>
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })}
+                    {barisPratinjau.length === 0 && (
+                      <tr>
+                        <td
+                          colSpan={pratinjau.kolom.length + 1}
+                          className="px-3 py-3 text-sm text-hijauMenengah"
+                        >
+                          Tidak ada baris data untuk ditampilkan.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
               </div>
             </div>
           )}

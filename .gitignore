@@ -24,3 +24,6 @@ coverage/
 # Sistem
 .DS_Store
 Thumbs.db
+
+# Bukti lokal (tangkapan layar dan berkas uji sementara)
+docs/bukti/

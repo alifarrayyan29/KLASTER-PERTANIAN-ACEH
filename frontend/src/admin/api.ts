@@ -37,6 +37,18 @@ export interface PratinjauImpor {
   kode_tidak_dikenal: string[];
   galat: GalatValidasiImpor[];
   valid: boolean;
+  kolom: string[];
+  contoh_baris: string[][];
+  kolom_hilang: string[];
+  kolom_tambahan: string[];
+}
+
+export interface KolomSkemaImpor {
+  nama: string;
+  wajib: boolean;
+  tipe: string;
+  contoh: string;
+  aturan: string;
 }
 
 export interface KomitImporPayload {
@@ -220,6 +232,44 @@ async function adminFetch<T>(path: string, opsi: OpsiAdmin = {}): Promise<T> {
   return (await response.json()) as T;
 }
 
+async function adminFetchBlob(
+  path: string,
+  signal?: AbortSignal,
+): Promise<Blob> {
+  const token = dapatkanToken();
+  if (!token) {
+    akhiriSesi("sesi-berakhir");
+    throw new AdminApiError(401, "Sesi Anda telah berakhir. Silakan masuk kembali.");
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      method: "GET",
+      headers: { Authorization: `Bearer ${token}` },
+      signal,
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw error;
+    }
+    throw new AdminApiError(
+      0,
+      "Tidak dapat menghubungi server. Periksa koneksi lalu coba lagi.",
+    );
+  }
+
+  if (!response.ok) {
+    const galat = await bacaGalat(response);
+    if (response.status === 401) {
+      akhiriSesi("sesi-berakhir");
+    }
+    throw galat;
+  }
+
+  return await response.blob();
+}
+
 /** Login admin: 401/429 ditampilkan langsung oleh halaman masuk. */
 export async function loginAdmin(
   username: string,
@@ -285,6 +335,26 @@ export function riwayatImpor(signal?: AbortSignal): Promise<RiwayatImpor[]> {
   return adminFetch<RiwayatImpor[]>("/api/admin/impor/riwayat", { signal });
 }
 
+export function daftarKolomImpor(
+  signal?: AbortSignal,
+): Promise<KolomSkemaImpor[]> {
+  return adminFetch<KolomSkemaImpor[]>("/api/admin/impor/skema", { signal });
+}
+
+export function unduhTemplateImpor(
+  jenis: "kosong" | "contoh",
+  signal?: AbortSignal,
+): Promise<Blob> {
+  return adminFetchBlob(
+    `/api/admin/impor/template?jenis=${encodeURIComponent(jenis)}`,
+    signal,
+  );
+}
+
+export function unduhDaftarKodeWilayah(signal?: AbortSignal): Promise<Blob> {
+  return adminFetchBlob("/api/admin/impor/kode-wilayah", signal);
+}
+
 export function daftarProsesKlaster(
   signal?: AbortSignal,
 ): Promise<ProsesClusterRingkas[]> {
@@ -344,6 +414,8 @@ const PESAN_KODE: Record<string, string> = {
   encoding_tidak_valid:
     "Isi berkas bukan teks UTF-8 yang valid. Simpan ulang berkas sebagai CSV UTF-8.",
   berkas_wajib: "Pilih berkas CSV terlebih dahulu.",
+  pemisah_bukan_koma:
+    "Pemisah kolom selain koma terdeteksi; simpan CSV dengan pemisah koma.",
   mode_tidak_valid: "Mode impor tidak dikenali. Pilih Tolak atau Timpa.",
   sumber_tidak_valid:
     "Pilih tepat satu sumber data: sumber yang sudah ada atau buat sumber baru.",
@@ -393,6 +465,11 @@ export function pesanGalatAdmin(error: unknown): string {
   }
   if (error.status === 429) {
     return "Terlalu banyak percobaan, coba lagi beberapa menit.";
+  }
+  if (error.kode === "pemisah_bukan_koma") {
+    return error.message.trim() !== ""
+      ? error.message
+      : PESAN_KODE.pemisah_bukan_koma;
   }
   if (error.status === 413 || error.kode === "berkas_terlalu_besar") {
     return PESAN_KODE.berkas_terlalu_besar;
