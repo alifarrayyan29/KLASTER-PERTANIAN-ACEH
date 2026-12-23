@@ -35,6 +35,15 @@ class FilterParams:
     tahun: Optional[int] = None
 
 
+def _normalisasi_nama_kabupaten(nama: str) -> str:
+    """Hilangkan awalan ``kota ``/``kabupaten `` agar filter tidak peka awalan."""
+    teks = nama.strip().lower()
+    for awalan in ("kota ", "kabupaten "):
+        if teks.startswith(awalan):
+            return teks[len(awalan) :].strip()
+    return teks
+
+
 def kategori_dari_persen(persen: float) -> str:
     ambang = config.ambang_gurem_pangan
     if persen <= ambang.rendah_max:
@@ -209,15 +218,16 @@ def daftar_kecamatan(
         rows = [r for r in rows if needle in r["nama"].lower()]
     if filters.kabupaten:
         target = filters.kabupaten.strip().lower()
+        target_tanpa_awalan = _normalisasi_nama_kabupaten(target)
         rows = [
             r
             for r in rows
-            if target
-            in {
-                (r["kabupaten"] or "").lower(),
-                (r["kode_kabupaten"] or "").lower(),
-                f"kabupaten {(r['kabupaten'] or '').lower()}",
-            }
+            if target_tanpa_awalan
+            and (
+                target_tanpa_awalan
+                == _normalisasi_nama_kabupaten((r["kabupaten"] or "").lower())
+                or target in {(r["kode_kabupaten"] or "").lower()}
+            )
         ]
     if filters.klaster is not None:
         rows = [r for r in rows if r["klaster"] == filters.klaster]

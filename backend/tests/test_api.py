@@ -287,10 +287,33 @@ def test_filter_kode_persis(client) -> None:
     assert _get(client, "/api/ringkasan", kode="1101051", kabupaten="Aceh Utara")["jumlah_kecamatan"] == 0
 
 
+@pytest.mark.parametrize(
+    "kabupaten",
+    ["Lhokseumawe", "Kota Lhokseumawe", "kota lhokseumawe"],
+)
+def test_filter_kabupaten_menerima_awalan_kota_dan_tanpa_awalan(
+    client, kabupaten: str
+) -> None:
+    ringkasan = _get(client, "/api/ringkasan", kabupaten=kabupaten)
+    assert ringkasan["jumlah_kecamatan"] == 4
+    titik = _get(client, "/api/kecamatan", kabupaten=kabupaten)
+    assert len(titik) == 4
+    assert all(row["kabupaten"] == "Kota Lhokseumawe" for row in titik)
+
+
+def test_filter_kabupaten_menerima_awalan_kabupaten(client) -> None:
+    for kabupaten in ["Aceh Utara", "Kabupaten Aceh Utara", "kabupaten aceh utara"]:
+        assert _get(client, "/api/ringkasan", kabupaten=kabupaten)[
+            "jumlah_kecamatan"
+        ] == 27
+
+
 def test_filter_tidak_valid_422(client) -> None:
     response = client.get("/api/ringkasan", params={"klaster": 9})
     assert response.status_code == 422
     assert response.json()["pesan"] == "Nilai klaster harus 0 sampai 3"
+    detail = response.json()["detail"]
+    assert len(detail) == len(set(detail))
 
     response = client.get("/api/ringkasan", params={"kategori_gurem": "Ekstrem"})
     assert response.status_code == 422

@@ -106,7 +106,9 @@ def _pesan_validasi(error: dict) -> str:
 async def validation_exception_handler(
     request: Request, exc: RequestValidationError
 ) -> JSONResponse:
-    pesan = [_pesan_validasi(error) for error in exc.errors()]
+    pesan = list(
+        dict.fromkeys(_pesan_validasi(error) for error in exc.errors())
+    )
     return JSONResponse(
         status_code=422,
         content={"detail": pesan, "pesan": pesan[0] if pesan else "Permintaan tidak valid"},
